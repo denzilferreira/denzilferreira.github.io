@@ -367,6 +367,7 @@
             }
 
             function resize() {
+                if (section.hidden) return; // a hidden box has no meaningful width to measure
                 var w = svg.clientWidth || 460;
                 // the sky spans the whole page width; the Earth keeps its size,
                 // so the box is the globe plus a band of stars around it
@@ -446,13 +447,16 @@
             }
 
             applyRotation();
+            // unhide before measuring: while [hidden] the SVG has no client width, so
+            // resize() would fall back to 460 and the ResizeObserver would then jump
+            // the Earth into place once the real, full-bleed width arrived
+            section.hidden = false;
             resize();
             if (window.ResizeObserver) new ResizeObserver(resize).observe(svg);
             else window.addEventListener("resize", resize);
             if (reduced) rebuild();
             else requestAnimationFrame(frame);
 
-            section.hidden = false;
             fetchWeather();
             setInterval(fetchWeather, 10 * 60 * 1000);
         }).catch(function () { /* stay hidden if the globe cannot load */ });
