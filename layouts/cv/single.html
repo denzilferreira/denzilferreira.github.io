@@ -12,6 +12,7 @@
             {{ $cv.basics.location }}
             {{- with $cv.basics.email }} · <a href="mailto:{{ . }}">{{ . }}</a>{{ end }}
             {{- range $cv.basics.links }} · <a href="{{ .url }}" target="_blank" rel="noopener noreferrer me">{{ .label }}</a>{{ end }}
+            <span class="cv-print-wrap"> · <button class="cv-print-btn" onclick="window.print()" title="Print or save as PDF">Print / PDF</button></span>
         </p>
     </header>
 
@@ -124,6 +125,18 @@
     .cv-contact {
         color: var(--secondary);
         font-size: 14px;
+    }
+    .cv-print-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        font: inherit;
+        color: var(--secondary);
+        cursor: pointer;
+        text-decoration: underline;
+    }
+    .cv-print-btn:hover {
+        color: var(--primary);
     }
     .cv-tl-c0 { --c: #e0653a; } .cv-tl-c1 { --c: #3a7be0; } .cv-tl-c2 { --c: #38a169; } .cv-tl-c3 { --c: #9b59b6; }
     .cv-tl-c4 { --c: #d4a017; } .cv-tl-c5 { --c: #c0392b; } .cv-tl-c6 { --c: #16a2b8; } .cv-tl-c7 { --c: #7f8c8d; }
@@ -282,11 +295,59 @@
         }
     }
     @media print {
-        .header, .footer, .theme-toggle, .breadcrumbs {
+        /* force light, ink-friendly palette regardless of theme */
+        html, body {
+            background: #fff !important;
+            color: #1a1a1a !important;
+            color-scheme: light only;
+            font-size: 10.5pt;
+        }
+        @page {
+            margin: 14mm 16mm;
+        }
+        /* hide site chrome and interactive-only elements */
+        .header, .footer, .theme-toggle, .breadcrumbs, .top-link, .cv-print-wrap,
+        #mastodon-feed, .post-nav-links, .share-buttons {
             display: none !important;
         }
-        .cv-role, .cv-org {
+        .main {
+            padding-top: 0;
+            min-height: 0;
+        }
+        .cv-page {
+            max-width: 100%;
+        }
+        /* keep company colors on the timeline */
+        .cv-tl-dot, .cv-tl-org::before, .cv-tag {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .cv-tag {
+            border: 1px solid #999;
+            background: transparent !important;
+        }
+        /* links: readable black, no decoration noise */
+        .cv-page a {
+            color: #1a1a1a;
+            text-decoration: none;
+        }
+        /* pagination: never split a role or orphan a heading
+           (orgs may span pages — only roles must stay whole) */
+        .cv-role, .cv-timeline {
             break-inside: avoid;
+        }
+        .cv-section > h2, .cv-company {
+            break-after: avoid;
+        }
+        .cv-section {
+            margin-top: 18px;
+        }
+        .cv-role p {
+            margin: 4px 0;
+        }
+        .cv-role:target {
+            background: none;
+            border-left-color: var(--border);
         }
     }
 </style>
