@@ -1,0 +1,412 @@
+{{- with site.Params.location -}}
+<section class="ww" id="ww" hidden aria-label="Globe showing the current night shadow and weather in {{ .name }}">
+    <div class="ww-map-wrap">
+        <svg id="ww-map" class="ww-map" role="img"
+            aria-label="Line-drawn globe with the Earth's night shadow slowly moving. Drag to spin."></svg>
+        <span class="ww-hint" aria-hidden="true">drag to spin</span>
+    </div>
+    <div class="ww-bar">
+        <span class="ww-icon" id="ww-icon" aria-hidden="true"></span>
+        <span class="ww-loc">{{ .name }}</span>
+        <span class="ww-sep" aria-hidden="true">&middot;</span>
+        <span class="ww-stat" id="ww-stat" tabindex="0" role="button"
+            title="Click to switch between temperature, wind and humidity">&hellip;</span>
+        <span class="ww-sep" aria-hidden="true">&middot;</span>
+        <span class="ww-desc" id="ww-desc"></span>
+        <span class="ww-sep ww-time-sep" aria-hidden="true">&middot;</span>
+        <span class="ww-time" id="ww-time"></span>
+    </div>
+</section>
+<style>
+    .ww {
+        margin: 8px auto 0;
+        max-width: 460px;
+    }
+
+    .ww[hidden] {
+        display: none;
+    }
+
+    .ww-map-wrap {
+        position: relative;
+    }
+
+    .ww-map {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        cursor: grab;
+        touch-action: none;
+    }
+
+    .ww-map.ww-dragging {
+        cursor: grabbing;
+    }
+
+    .ww-map .ww-sphere {
+        fill: none;
+        stroke: var(--secondary);
+        stroke-opacity: .55;
+        stroke-width: 1;
+    }
+
+    .ww-map .ww-grat {
+        fill: none;
+        stroke: var(--secondary);
+        stroke-opacity: .14;
+        stroke-width: .5;
+    }
+
+    .ww-map .ww-land {
+        fill: none;
+        stroke: var(--secondary);
+        stroke-opacity: .6;
+        stroke-width: .6;
+        stroke-linejoin: round;
+    }
+
+    /* night side of the Earth */
+    .ww-map .ww-night {
+        fill: #0b1026;
+        fill-opacity: .13;
+        stroke: var(--secondary);
+        stroke-opacity: .4;
+        stroke-width: .8;
+        stroke-linejoin: round;
+        pointer-events: none;
+    }
+
+    :root[data-theme="dark"] .ww-map .ww-night {
+        fill: #000;
+        fill-opacity: .5;
+    }
+
+    .ww-map .ww-dot {
+        fill: var(--primary);
+    }
+
+    .ww-map .ww-pulse {
+        fill: none;
+        stroke: var(--primary);
+        stroke-width: 1;
+        animation: ww-pulse 3s ease-out infinite;
+    }
+
+    @keyframes ww-pulse {
+        0% {
+            r: 2.5px;
+            opacity: .9;
+        }
+
+        100% {
+            r: 13px;
+            opacity: 0;
+        }
+    }
+
+    .ww-map .ww-label {
+        fill: var(--secondary);
+        font-size: 10px;
+        letter-spacing: .04em;
+    }
+
+    .ww-hint {
+        position: absolute;
+        right: 6px;
+        bottom: 4px;
+        font-size: 11px;
+        color: var(--secondary);
+        opacity: 0;
+        transition: opacity .25s ease;
+        pointer-events: none;
+    }
+
+    .ww-map-wrap:hover .ww-hint {
+        opacity: .8;
+    }
+
+    .ww-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        margin-top: 6px;
+        color: var(--secondary);
+        font-size: 14px;
+    }
+
+    .ww-icon {
+        display: inline-flex;
+        color: var(--primary);
+    }
+
+    .ww-icon svg {
+        display: block;
+    }
+
+    .ww-stat {
+        color: var(--primary);
+        cursor: pointer;
+        border-bottom: 1px dashed transparent;
+        transition: border-color .2s ease;
+        user-select: none;
+    }
+
+    .ww-stat:hover,
+    .ww-stat:focus-visible {
+        border-bottom-color: var(--secondary);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ww-map .ww-pulse {
+            animation: none;
+            opacity: .5;
+        }
+    }
+</style>
+<script>
+    (function () {
+        var section = document.getElementById("ww");
+        var svg = document.getElementById("ww-map");
+        var iconEl = document.getElementById("ww-icon");
+        var statEl = document.getElementById("ww-stat");
+        var descEl = document.getElementById("ww-desc");
+        var timeEl = document.getElementById("ww-time");
+        var NS = "http://www.w3.org/2000/svg";
+        var LAT = {{ .lat }}, LON = {{ .lon }}, TZ = "{{ .timezone }}";
+        // initial view centre: northern Europe, so Oulu sits comfortably in frame
+        var center = [20, 55];
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        function loadScript(src) {
+            return new Promise(function (resolve, reject) {
+                var s = document.createElement("script");
+                s.src = src;
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+
+        // ---- solar geometry -------------------------------------------------
+        var RAD = Math.PI / 180;
+        function subsolarPoint(date) {
+            var jd = date.getTime() / 86400000 + 2440587.5;
+            var n = jd - 2451545.0;
+            var L = (280.460 + 0.9856474 * n) % 360;
+            var g = ((357.528 + 0.9856003 * n) % 360) * RAD;
+            var lambda = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * RAD;
+            var eps = (23.439 - 0.0000004 * n) * RAD;
+            var dec = Math.asin(Math.sin(eps) * Math.sin(lambda)) / RAD;
+            var ra = Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda)) / RAD;
+            var gmst = (360.98564736629 * n + 280.46061837) % 360;
+            var lon = ((ra - gmst + 540) % 360) - 180;
+            return [lon, dec];
+        }
+
+        // ---- line-drawn globe -----------------------------------------------
+        Promise.all([
+            // d3-geo's UMD build expects d3-array's helpers on the global `d3`,
+            // so it must load first.
+            loadScript("https://cdn.jsdelivr.net/npm/d3-array@3").then(function () {
+                return loadScript("https://cdn.jsdelivr.net/npm/d3-geo@3");
+            }),
+            loadScript("https://cdn.jsdelivr.net/npm/topojson-client@3"),
+            fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json")
+                .then(function (r) { return r.json(); })
+        ]).then(function (res) {
+            var world = res[2];
+            var land = topojson.feature(world, world.objects.countries);
+            var projection = d3.geoOrthographic().clipAngle(90);
+            var path = d3.geoPath(projection);
+            var graticule = d3.geoGraticule().step([15, 15]);
+            var nightCircle = d3.geoCircle().precision(2).radius(90);
+            var radius = 200;
+            var needsRebuild = true;
+
+            function el(name, cls) {
+                var node = document.createElementNS(NS, name);
+                node.setAttribute("class", cls);
+                svg.appendChild(node);
+                return node;
+            }
+            var sphereNode = el("path", "ww-sphere");
+            var gratNode = el("path", "ww-grat");
+            var landNode = el("path", "ww-land");
+            var nightNode = el("path", "ww-night");
+            var markerG = document.createElementNS(NS, "g");
+            svg.appendChild(markerG);
+            var pulseNode = document.createElementNS(NS, "circle");
+            pulseNode.setAttribute("class", "ww-pulse");
+            var dotNode = document.createElementNS(NS, "circle");
+            dotNode.setAttribute("class", "ww-dot");
+            dotNode.setAttribute("r", "2.5");
+            var labelNode = document.createElementNS(NS, "text");
+            labelNode.setAttribute("class", "ww-label");
+            labelNode.textContent = "Oulu";
+            markerG.appendChild(pulseNode);
+            markerG.appendChild(dotNode);
+            markerG.appendChild(labelNode);
+
+            function setCenter(c) {
+                center = c;
+                projection.rotate([-center[0], -center[1]]);
+                needsRebuild = true;
+            }
+
+            function resize() {
+                var w = svg.clientWidth || 460;
+                svg.setAttribute("viewBox", "0 0 " + w + " " + w);
+                projection.fitExtent([[3, 3], [w - 3, w - 3]], { type: "Sphere" });
+                radius = w / 2 - 3;
+                needsRebuild = true;
+            }
+
+            // heavier paths: only rebuilt on resize / drag, not every animation frame
+            function rebuildStatic() {
+                sphereNode.setAttribute("d", path({ type: "Sphere" }));
+                gratNode.setAttribute("d", path(graticule()));
+                landNode.setAttribute("d", path(land));
+                var p = projection([LON, LAT]);
+                var visible = p && d3.geoDistance([LON, LAT], center) < 1.53; // ~88 deg
+                markerG.style.display = visible ? "" : "none";
+                if (visible) {
+                    markerG.setAttribute("transform", "translate(" + p[0] + "," + p[1] + ")");
+                    labelNode.setAttribute("x", 6);
+                    labelNode.setAttribute("y", -5);
+                }
+            }
+
+            // night = hemisphere centred on the anti-solar point
+            function updateNight(t) {
+                var s = subsolarPoint(new Date(t));
+                var anti = [((s[0] + 180 + 540) % 360) - 180, -s[1]];
+                nightNode.setAttribute("d", path(nightCircle.center(anti)()));
+            }
+
+            // drag to spin the globe
+            var dragging = false, lastX = 0, lastY = 0;
+            svg.addEventListener("pointerdown", function (e) {
+                dragging = true;
+                lastX = e.clientX; lastY = e.clientY;
+                svg.classList.add("ww-dragging");
+                svg.setPointerCapture(e.pointerId);
+            });
+            svg.addEventListener("pointermove", function (e) {
+                if (!dragging) return;
+                var k = (180 / radius) * 0.6;
+                var lon = center[0] - (e.clientX - lastX) * k;
+                var lat = Math.max(-89, Math.min(89, center[1] + (e.clientY - lastY) * k));
+                lastX = e.clientX; lastY = e.clientY;
+                setCenter([lon, lat]);
+            });
+            function endDrag() { dragging = false; svg.classList.remove("ww-dragging"); }
+            svg.addEventListener("pointerup", endDrag);
+            svg.addEventListener("pointercancel", endDrag);
+
+            // slow animation: 1 real second = 1 simulated minute (a day in 24 min)
+            var simTime = Date.now();
+            var SPEED = 60;
+            var paused = false;
+            var lastFrame = performance.now();
+            svg.addEventListener("mouseenter", function () { paused = true; });
+            svg.addEventListener("mouseleave", function () { paused = false; });
+            function frame(now) {
+                if (!paused && !dragging && !reduced) simTime += (now - lastFrame) * SPEED;
+                lastFrame = now;
+                if (needsRebuild) { rebuildStatic(); needsRebuild = false; }
+                updateNight(simTime);
+                requestAnimationFrame(frame);
+            }
+
+            setCenter(center);
+            resize();
+            if (window.ResizeObserver) new ResizeObserver(resize).observe(svg);
+            else window.addEventListener("resize", resize);
+            if (!reduced) requestAnimationFrame(frame);
+
+            section.hidden = false;
+            fetchWeather();
+            setInterval(fetchWeather, 10 * 60 * 1000);
+        }).catch(function () { /* stay hidden if the globe cannot load */ });
+
+        // ---- weather (Open-Meteo, WMO codes) --------------------------------
+        var ICONS = {
+            "clear-day": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+            "clear-night": '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+            "partly-day": '<path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.95 12.65a4 4 0 0 0-5.93-4.13"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z"/>',
+            "partly-night": '<path d="M12 3a6 6 0 0 0 9 5.2A6.5 6.5 0 1 1 12 3z"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z"/>',
+            "cloud": '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
+            "fog": '<path d="M18 10h-1.26A8 8 0 0 0 7 9"/><path d="M4 13h16M6 16.5h12M8 20h9"/>',
+            "drizzle": '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M8 19v1M12 19v1M16 19v1"/>',
+            "rain": '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M8 15v4M12 14v5M16 15v4"/>',
+            "snow": '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M8 16h.01M8 20h.01M12 18h.01M12 22h.01M16 16h.01M16 20h.01"/>',
+            "thunder": '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M13 12l-3 4.5h3L11 21"/>'
+        };
+        function wmoInfo(code) {
+            if (code === 0) return ["clear", "Clear sky"];
+            if (code === 1) return ["clear", "Mainly clear"];
+            if (code === 2) return ["partly", "Partly cloudy"];
+            if (code === 3) return ["cloud", "Overcast"];
+            if (code === 45 || code === 48) return ["fog", "Fog"];
+            if (code >= 51 && code <= 57) return ["drizzle", "Drizzle"];
+            if (code >= 61 && code <= 67) return ["rain", "Rain"];
+            if (code >= 71 && code <= 77) return ["snow", "Snow"];
+            if (code >= 80 && code <= 82) return ["rain", "Rain showers"];
+            if (code >= 85 && code <= 86) return ["snow", "Snow showers"];
+            if (code >= 95) return ["thunder", "Thunderstorm"];
+            return ["cloud", ""];
+        }
+
+        var weather = null;
+        var statIndex = 0;
+        function renderStat() {
+            if (!weather) return;
+            var c = weather.current;
+            var stats = [
+                c.temperature_2m.toFixed(1) + "\u00B0C",
+                "feels like " + c.apparent_temperature.toFixed(1) + "\u00B0C",
+                Math.round(c.wind_speed_10m) + " km/h",
+                Math.round(c.relative_humidity_2m) + "% humidity"
+            ];
+            statEl.textContent = stats[statIndex % stats.length];
+        }
+        statEl.addEventListener("click", function () { statIndex++; renderStat(); });
+        statEl.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { statIndex++; renderStat(); e.preventDefault(); }
+        });
+
+        function fetchWeather() {
+            var url = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT +
+                "&longitude=" + LON +
+                "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day" +
+                "&timezone=" + encodeURIComponent(TZ);
+            fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+                weather = data;
+                var c = data.current;
+                var info = wmoInfo(c.weather_code);
+                var key = info[0] + (c.is_day ? "-day" : "-night");
+                if (!ICONS[key]) key = "cloud";
+                iconEl.innerHTML = '<svg viewBox="0 0 24 24" height="26" width="26" fill="none" stroke="currentColor" ' +
+                    'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    ICONS[key] + "</svg>";
+                descEl.textContent = info[1];
+                renderStat();
+                section.hidden = false;
+            }).catch(function () { /* keep whatever was shown */ });
+        }
+
+        // Oulu local clock, updated every second
+        var fmt = new Intl.DateTimeFormat("en-GB", {
+            timeZone: TZ, hour: "2-digit", minute: "2-digit"
+        });
+        function tickClock() {
+            timeEl.textContent = fmt.format(new Date()) + " local";
+        }
+        tickClock();
+        setInterval(tickClock, 1000);
+    })();
+</script>
+{{- end -}}

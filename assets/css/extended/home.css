@@ -1,0 +1,20 @@
+/* home page: profile items relocated to a footer block below the feed */
+.home-profile-footer {
+    margin-top: 48px;
+    padding-top: 36px;
+    border-top: 1px solid var(--border);
+}
+
+.home-profile-footer .profile_inner>img {
+    width: 84px;
+    height: 84px;
+}
+
+.home-profile-footer .profile_inner h1 {
+    font-size: 24px;
+    margin: 10px 0 2px;
+}
+
+.home-profile-footer .profile_inner .buttons {
+    margin: 14px 0 0;
+}

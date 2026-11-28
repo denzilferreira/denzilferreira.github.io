@@ -41,6 +41,11 @@ params:
   images:
     - images/site-feature-image.png
   favicon: /favicons/favicon.ico
+  location:
+    name: Oulu, Finland
+    lat: 65.0121
+    lon: 25.465
+    timezone: Europe/Helsinki
   mastodon:
     instance: https://techhub.social
     user: denzilferreira
