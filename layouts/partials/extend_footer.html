@@ -2,3 +2,17 @@
 <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({ startOnLoad: true, securityLevel: 'loose' });</script>
 {{- end -}}
+<script src="/js/braille.js" defer></script>
+<script>
+    // skip-to-content link for keyboard and refreshable-Braille navigation
+    (function () {
+        var main = document.querySelector("main.main");
+        if (!main) return;
+        main.setAttribute("id", "main-content");
+        var link = document.createElement("a");
+        link.className = "skip-link";
+        link.href = "#main-content";
+        link.textContent = "Skip to content";
+        document.body.insertBefore(link, document.body.firstChild);
+    })();
+</script>

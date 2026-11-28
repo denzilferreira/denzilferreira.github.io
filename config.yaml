@@ -55,8 +55,6 @@ params:
     buttons:
       - name: Journal
         url: /post/
-      - name: Archives
-        url: /archives/
   socialIcons:
     - title: LinkedIn
       url: https://www.linkedin.com/in/denzilferreira
@@ -91,10 +89,6 @@ menu:
       name: CV
       url: /cv/
       weight: 300
-    - identifier: archives
-      name: Archives
-      url: /archives/
-      weight: 400
 
 outputs:
   home:
