@@ -5,7 +5,6 @@ basics:
   headline: Translating Complexity To Knowledge | Mobile & Ubiquitous Computing Scientist | PhD | R&D | Technology Architect | Speaker
   location: Oulu, North Ostrobothnia, Finland
   email: ferreiradenzil@gmail.com
-  phone: "" # redacted from history
   links:
     - label: LinkedIn
       url: https://www.linkedin.com/in/denzilferreira
@@ -36,6 +35,8 @@ experience:
     roles:
       - title: Director, Security & Engineering
         dates: February 2026 – Present
+        start: 2026-02
+        end: now
         location: Finland
         description: >-
           Leading secure development across devices and cloud services teams.
@@ -43,6 +44,8 @@ experience:
           Secure Cloud with HMD Enable Pro, FOTA and PaaS development.
       - title: Lead R&D Architect
         dates: August 2025 – February 2026
+        start: 2025-08
+        end: 2026-02
         location: Finland
         description: >-
           Leading a team on creating business-oriented solutions that require hardened
@@ -53,6 +56,8 @@ experience:
     roles:
       - title: Software / System Architect
         dates: September 2024 – August 2025
+        start: 2024-09
+        end: 2025-08
         location: Oulu, Finland
         description: >-
           Combining data, AI, engineering, user experience to create next-gen solutions
@@ -60,6 +65,8 @@ experience:
           security hardening, Ollama, LLMs.
       - title: Software Designer
         dates: September 2020 – July 2022
+        start: 2020-09
+        end: 2022-07
         location: Oulu, Finland
         description: >-
           Joined the mobile development team at Solita Oy to work on solving hard
@@ -69,12 +76,16 @@ experience:
     roles:
       - title: Senior Mobile Engineer / Android Lead
         dates: July 2022 – August 2024
+        start: 2022-07
+        end: 2024-08
         location: New York, United States
         description: >-
           Built Health Rhythms' mobile experience for patients' mental health care
           providers on both Android and iOS.
       - title: Mobile Software Architect
         dates: March 2022 – July 2022
+        start: 2022-03
+        end: 2022-07
         location: Remote
         description: >-
           Helped Health Rhythms investigate novel approaches to tackle the challenges
@@ -86,6 +97,8 @@ experience:
     roles:
       - title: Associate Professor (Mobile Computing)
         dates: July 2019 – August 2021
+        start: 2019-07
+        end: 2021-08
         location: Oulu, Finland
         description: >-
           Community Instrumentation & Awareness (CIA) research group: innovative
@@ -95,6 +108,8 @@ experience:
           tenure-track to focus on industry role.
       - title: Research Group Director
         dates: January 2017 – August 2021
+        start: 2017-01
+        end: 2021-08
         location: Oulu, Finland
         description: >-
           Director of the CIA research group within the Center for Ubiquitous Computing
@@ -103,6 +118,8 @@ experience:
           augmenting physical spaces, and systems engineering for ubiquitous applications.
       - title: Adjunct Professor (Mobile Computing)
         dates: October 2016 – July 2019
+        start: 2016-10
+        end: 2019-07
         location: Center for Ubiquitous Computing
         description: >-
           Taught undergraduate and graduate courses: Mobile and Social Computing;
@@ -111,12 +128,16 @@ experience:
           tests, academic writing).
       - title: Senior Research Fellow
         dates: January 2018 – June 2019
+        start: 2018-01
+        end: 2019-06
         location: Oulu, Finland
         description: >-
           Led the CIA research group and served on the Faculty's Recruitment Committee
           and other administrative tasks.
       - title: Post-Doctoral Ubicomp Research Scientist
         dates: September 2013 – September 2016
+        start: 2013-09
+        end: 2016-09
         location: Oulu, Finland
         description: >-
           Designing the future world of technology, mobility and lifestyle at the
@@ -125,6 +146,8 @@ experience:
           and environmental probe to assess effects on asthma patients' daily lives.
       - title: Ph.D. in Computer Science
         dates: August 2011 – September 2013
+        start: 2011-08
+        end: 2013-09
         location: University of Oulu, Finland
         description: >-
           AWARE: a mobile context-awareness layer for ubiquitous and mobile
@@ -136,6 +159,8 @@ experience:
     roles:
       - title: Academy of Finland Research Fellow
         dates: May 2018 – August 2021
+        start: 2018-05
+        end: 2021-08
         location: Finland
         description: >-
           Awarded a 5-year research fellowship to pursue the SENSATE project with the
@@ -145,6 +170,8 @@ experience:
     roles:
       - title: UCLA Depression Grand Challenge Advisory Board Member
         dates: October 2017 – September 2020
+        start: 2017-10
+        end: 2020-09
         description: >-
           Enabled data collection of contextual vectors providing deeper, fine-grained
           insight into the development of depression behaviour via sensor
@@ -155,6 +182,8 @@ experience:
     roles:
       - title: Android Developer for SDK Core Team
         dates: January 2016 – March 2016
+        start: 2016-01
+        end: 2016-03
         location: Oulu, Finland
         description: >-
           Improved the indoor-positioning Android SDK by adding runtime sensor-context
@@ -164,6 +193,8 @@ experience:
     roles:
       - title: Visionary R&D Scientist
         dates: September 2015 – January 2016
+        start: 2015-09
+        end: 2016-01
         location: Oulu, Finland
         description: >-
           Idealised, planned and improved the functionality of a novel family product,
@@ -173,6 +204,8 @@ experience:
     roles:
       - title: Visiting Lecturer
         dates: August 2014 – December 2014
+        start: 2014-08
+        end: 2014-12
         location: Pittsburgh, United States
         description: >-
           Co-taught User Centered Research and Evaluation (UCRE'14). Collaborated with
@@ -181,12 +214,16 @@ experience:
           social signals.
       - title: Ubicomp Research Scientist
         dates: February 2011 – August 2011
+        start: 2011-02
+        end: 2011-08
         location: Pittsburgh, United States
         description: >-
           Context-aware research, ubiquitous computing, mobile computing, sensor-based
           logging and tools.
       - title: Ubicomp Research Internship
         dates: June 2010 – September 2010
+        start: 2010-06
+        end: 2010-09
         description: >-
           User research, data mining and visualization, user studies and interviews for
           the Ubicomp Lab group.
@@ -195,6 +232,8 @@ experience:
     roles:
       - title: Visiting Post-Doctoral Ubicomp Research Scientist
         dates: June 2014 – July 2014
+        start: 2014-06
+        end: 2014-07
         location: Computer Laboratories, United Kingdom
         description: >-
           Designed social context probes to assess smartphone usage, ambient noise
@@ -204,6 +243,8 @@ experience:
     roles:
       - title: HCI Researcher
         dates: August 2009 – January 2011
+        start: 2009-08
+        end: 2011-01
         location: Funchal, Madeira
         description: >-
           User research, usability analysis, interface and interaction design for the
@@ -213,6 +254,8 @@ experience:
     roles:
       - title: Project Manager, Software Engineer
         dates: November 2008 – April 2009
+        start: 2008-11
+        end: 2009-04
         description: >-
           Development team project lead: requirements, architecture and system
           modeling, interface prototyping and usability analysis.
@@ -221,6 +264,8 @@ experience:
     roles:
       - title: HCI Researcher for Dental Informatics
         dates: 2009
+        start: 2009-01
+        end: 2009-12
         description: >-
           User research, data mining and visualization, user studies and contextual
           inquiries for the DMD Project at the School of Medicine.
@@ -229,6 +274,8 @@ experience:
     roles:
       - title: Web Software Engineer
         dates: September 2004 – August 2008
+        start: 2004-09
+        end: 2008-08
         description: >-
           PHP software engineer and UI developer. Web interface prototyping,
           implementation and usability analysis.

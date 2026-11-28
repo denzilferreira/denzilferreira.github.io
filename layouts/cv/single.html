@@ -1,5 +1,9 @@
 {{- define "main" }}
 {{- $cv := hugo.Data.cv -}}
+{{- $min := time.AsTime "2004-09-01" -}}
+{{- $max := time.Now -}}
+{{- $span := float (sub $max.Unix $min.Unix) -}}
+{{- $colors := 8 -}}
 <article class="cv-page">
     <header class="cv-header">
         <h1>{{ $cv.basics.name }}</h1>
@@ -7,10 +11,36 @@
         <p class="cv-contact">
             {{ $cv.basics.location }}
             {{- with $cv.basics.email }} · <a href="mailto:{{ . }}">{{ . }}</a>{{ end }}
-            {{- with $cv.basics.phone }} · {{ . }}{{ end }}
             {{- range $cv.basics.links }} · <a href="{{ .url }}" target="_blank" rel="noopener noreferrer me">{{ .label }}</a>{{ end }}
         </p>
     </header>
+
+    <section class="cv-timeline" aria-label="Career timeline">
+        <div class="cv-timeline-scroll">
+            <div class="cv-timeline-track">
+                <div class="cv-timeline-axis"></div>
+                {{- range $y := seq 2005 2 2025 }}
+                {{- $tick := time.AsTime (printf "%d-01-01" $y) }}
+                <span class="cv-tl-tick" style="left: {{ mul (div (float (sub $tick.Unix $min.Unix)) $span) 100 }}%"></span>
+                <span class="cv-tl-year" style="left: {{ mul (div (float (sub $tick.Unix $min.Unix)) $span) 100 }}%">{{ $y }}</span>
+                {{- end }}
+                <span class="cv-tl-year" style="left: 100%">now</span>
+                {{- range $ci, $org := $cv.experience }}
+                {{- range $org.roles }}
+                {{- $start := time.AsTime (printf "%s-01" .start) }}
+                <span class="cv-tl-dot cv-tl-c{{ mod $ci $colors }}{{ if eq .end "now" }} current{{ end }}"
+                    style="left: {{ mul (div (float (sub $start.Unix $min.Unix)) $span) 100 }}%"
+                    data-tip="{{ $org.company }} — {{ .title }} ({{ .dates }})"></span>
+                {{- end }}
+                {{- end }}
+            </div>
+        </div>
+        <div class="cv-timeline-legend">
+            {{- range $ci, $org := $cv.experience }}
+            <span class="cv-tl-org cv-tl-c{{ mod $ci $colors }}">{{ .company }}</span>
+            {{- end }}
+        </div>
+    </section>
 
     <section class="cv-section">
         <p>{{ $cv.basics.summary }}</p>
@@ -94,6 +124,94 @@
     .cv-contact {
         color: var(--secondary);
         font-size: 14px;
+    }
+    .cv-tl-c0 { --c: #e0653a; } .cv-tl-c1 { --c: #3a7be0; } .cv-tl-c2 { --c: #38a169; } .cv-tl-c3 { --c: #9b59b6; }
+    .cv-tl-c4 { --c: #d4a017; } .cv-tl-c5 { --c: #c0392b; } .cv-tl-c6 { --c: #16a2b8; } .cv-tl-c7 { --c: #7f8c8d; }
+    .cv-timeline {
+        margin-top: 28px;
+    }
+    .cv-timeline-scroll {
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+    .cv-timeline-track {
+        position: relative;
+        min-width: 820px;
+        height: 64px;
+        margin: 0 10px;
+    }
+    .cv-timeline-axis {
+        position: absolute;
+        top: 30px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: color-mix(in srgb, var(--secondary) 45%, transparent);
+    }
+    .cv-tl-tick {
+        position: absolute;
+        top: 30px;
+        width: 1px;
+        height: 7px;
+        background: var(--border);
+    }
+    .cv-tl-year {
+        position: absolute;
+        top: 41px;
+        transform: translateX(-50%);
+        font-size: 11px;
+        color: var(--secondary);
+    }
+    .cv-tl-dot {
+        position: absolute;
+        top: 25px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        transform: translateX(-50%);
+        background: var(--c);
+        border: 2px solid var(--theme);
+        cursor: pointer;
+    }
+    .cv-tl-dot.current {
+        top: 23px;
+        width: 16px;
+        height: 16px;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent);
+    }
+    .cv-tl-dot:hover::after {
+        content: attr(data-tip);
+        position: absolute;
+        bottom: 22px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--entry);
+        color: var(--primary);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 5px 9px;
+        font-size: 12px;
+        white-space: nowrap;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+        z-index: 10;
+        pointer-events: none;
+    }
+    .cv-timeline-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--secondary);
+    }
+    .cv-tl-org::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--c);
+        margin-right: 5px;
     }
     .cv-section {
         margin-top: 32px;
