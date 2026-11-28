@@ -45,6 +45,7 @@ params:
     instance: https://techhub.social
     user: denzilferreira
     count: 10
+  openalex: A5046354027
   profileMode:
     enabled: true
     title: Denzil Ferreira
@@ -53,8 +54,10 @@ params:
     imageWidth: 120
     imageHeight: 120
     buttons:
-      - name: Journal
-        url: /post/
+      - name: About
+        url: /about/
+      - name: CV
+        url: /cv/
   socialIcons:
     - title: LinkedIn
       url: https://www.linkedin.com/in/denzilferreira
@@ -81,9 +84,9 @@ menu:
       name: Home
       url: /
       weight: 100
-    - identifier: posts
-      name: Journal
-      url: /post/
+    - identifier: about
+      name: About
+      url: /about/
       weight: 200
     - identifier: cv
       name: CV

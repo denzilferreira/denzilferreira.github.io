@@ -1,0 +1,117 @@
+{{- define "main" }}
+<article class="about-page">
+    <header class="post-header">
+        <h1 class="post-title">{{ .Title }}</h1>
+    </header>
+    <div class="post-content md-content">
+        {{ .Content }}
+    </div>
+
+    {{- with site.Params.openalex }}
+    <section class="publications" id="publications" aria-label="Publications">
+        <h2>Publications</h2>
+        <p class="pub-stats" hidden></p>
+        <div class="pub-tabs" role="tablist">
+            <button class="pub-tab active" role="tab" aria-selected="true" data-sort="cited_by_count:desc">Most cited</button>
+            <button class="pub-tab" role="tab" aria-selected="false" data-sort="publication_date:desc">Recent</button>
+        </div>
+        <ol class="pub-list" aria-live="polite"></ol>
+        <p class="pub-meta">
+            Source: <a href="https://openalex.org/authors/{{ . }}" target="_blank" rel="noopener noreferrer">OpenAlex</a>
+            · <a href="https://scholar.google.fi/citations?user=d4rhcDAAAAAJ" target="_blank" rel="noopener noreferrer">Google Scholar</a>
+        </p>
+    </section>
+
+    <style>
+        .publications { margin-top: 40px; }
+        .publications h2 {
+            font-size: 26px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 6px;
+        }
+        .pub-tabs { margin: 14px 0; display: flex; gap: 8px; }
+        .pub-tab {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px 14px;
+            font: inherit;
+            font-size: 14px;
+            color: var(--secondary);
+            cursor: pointer;
+        }
+        .pub-tab.active {
+            color: var(--primary);
+            border-color: var(--primary);
+            font-weight: 600;
+        }
+        .pub-list { padding-left: 22px; }
+        .pub-list li { margin-bottom: 12px; line-height: 1.5; }
+        .pub-title { color: var(--primary); font-weight: 600; }
+        .pub-venue { color: var(--secondary); font-style: italic; }
+        .pub-info { font-size: 14px; color: var(--secondary); }
+        .pub-stats { color: var(--secondary); font-size: 14px; }
+    </style>
+    <script>
+        (function () {
+            var AUTHOR = {{ . }};
+            var section = document.getElementById("publications");
+            var list = section.querySelector(".pub-list");
+            var stats = section.querySelector(".pub-stats");
+            var tabs = section.querySelectorAll(".pub-tab");
+
+            function esc(s) {
+                var d = document.createElement("div");
+                d.textContent = s || "";
+                return d.innerHTML;
+            }
+
+            function render(works) {
+                list.innerHTML = "";
+                works.forEach(function (w) {
+                    var venue = (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) || "";
+                    var link = w.doi ? w.doi.replace("https://doi.org/", "https://doi.org/") : w.id;
+                    var li = document.createElement("li");
+                    li.innerHTML =
+                        '<a class="pub-title" href="' + link + '" target="_blank" rel="noopener noreferrer">' + esc(w.display_name) + "</a>" +
+                        '<div class="pub-info">' + (venue ? '<span class="pub-venue">' + esc(venue) + "</span> · " : "") +
+                        (w.publication_year || "") + " · " + (w.cited_by_count || 0) + " citations</div>";
+                    list.appendChild(li);
+                });
+            }
+
+            function load(sort) {
+                list.innerHTML = '<li class="pub-info">Loading…</li>';
+                fetch("https://api.openalex.org/works?filter=author.id:" + AUTHOR +
+                      "&sort=" + encodeURIComponent(sort) + "&per-page=15")
+                    .then(function (r) { if (!r.ok) throw new Error("openalex failed"); return r.json(); })
+                    .then(function (data) {
+                        render(data.results);
+                        stats.hidden = false;
+                        stats.textContent = data.meta.count + " publications indexed on OpenAlex — showing top " +
+                            (sort.indexOf("cited") === 0 ? "15 by citations" : "15 most recent") + ".";
+                    })
+                    .catch(function () {
+                        list.innerHTML = '<li class="pub-info">Publications could not be loaded — see ' +
+                            '<a href="https://scholar.google.fi/citations?user=d4rhcDAAAAAJ" target="_blank" rel="noopener">Google Scholar</a>.</li>';
+                    });
+            }
+
+            tabs.forEach(function (tab) {
+                tab.addEventListener("click", function () {
+                    tabs.forEach(function (t) {
+                        t.classList.remove("active");
+                        t.setAttribute("aria-selected", "false");
+                    });
+                    tab.classList.add("active");
+                    tab.setAttribute("aria-selected", "true");
+                    load(tab.dataset.sort);
+                });
+            });
+
+            load("cited_by_count:desc");
+        })();
+    </script>
+    {{- end }}
+</article>
+{{- end }}
