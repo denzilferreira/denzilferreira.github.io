@@ -1,0 +1,258 @@
+# Curriculum Vitae — rendered by layouts/cv/single.html at /cv/
+# Source: LinkedIn PDF export (2026-11). Update by re-exporting and diffing this file.
+basics:
+  name: Denzil Ferreira
+  headline: Translating Complexity To Knowledge | Mobile & Ubiquitous Computing Scientist | PhD | R&D | Technology Architect | Speaker
+  location: Oulu, North Ostrobothnia, Finland
+  email: ferreiradenzil@gmail.com
+  phone: "" # redacted from history
+  links:
+    - label: LinkedIn
+      url: https://www.linkedin.com/in/denzilferreira
+    - label: Google Scholar
+      url: https://scholar.google.fi/citations?user=d4rhcDAAAAAJ
+  summary: >-
+    Hands-on, first-principles approach to software platforms and hardware security.
+    I focus on building resilient, high-performing engineering organizations grounded
+    in technical rigor, clear architectural ownership, and deep system trust.
+    My background spans software engineering, low-level OS architecture, hardware-backed
+    security, edge intelligence, data science and telemetry. With 20+ years of experience,
+    I lead from the front and the trenches — bridging executive strategy with
+    production-grade engineering while mentoring teams to solve complex platform challenges.
+  focus:
+    - Engineering Leadership
+    - Platform Security & Architecture
+    - Hardware & OS Integration
+    - Edge Intelligence
+    - Team Mentorship
+  skills:
+    - Business Planning
+    - Team Leadership
+    - Nix
+  languages: [Portuguese, English, French, Finnish, Spanish]
+
+experience:
+  - company: HMD Secure
+    roles:
+      - title: Director, Security & Engineering
+        dates: February 2026 – Present
+        location: Finland
+        description: >-
+          Leading secure development across devices and cloud services teams.
+          Secure Devices on device, OS and platforms security & development;
+          Secure Cloud with HMD Enable Pro, FOTA and PaaS development.
+      - title: Lead R&D Architect
+        dates: August 2025 – February 2026
+        location: Finland
+        description: >-
+          Leading a team on creating business-oriented solutions that require hardened
+          devices and infrastructure. The focus is on creating new technologies where
+          security is not an afterthought and not a burden to the end-users.
+
+  - company: Solita
+    roles:
+      - title: Software / System Architect
+        dates: September 2024 – August 2025
+        location: Oulu, Finland
+        description: >-
+          Combining data, AI, engineering, user experience to create next-gen solutions
+          for the future you. Working with Nix, NixOS, Docker, Go, Kotlin, GHAF,
+          security hardening, Ollama, LLMs.
+      - title: Software Designer
+        dates: September 2020 – July 2022
+        location: Oulu, Finland
+        description: >-
+          Joined the mobile development team at Solita Oy to work on solving hard
+          problems with smartphones & applications.
+
+  - company: Health Rhythms
+    roles:
+      - title: Senior Mobile Engineer / Android Lead
+        dates: July 2022 – August 2024
+        location: New York, United States
+        description: >-
+          Built Health Rhythms' mobile experience for patients' mental health care
+          providers on both Android and iOS.
+      - title: Mobile Software Architect
+        dates: March 2022 – July 2022
+        location: Remote
+        description: >-
+          Helped Health Rhythms investigate novel approaches to tackle the challenges
+          of mental health by means of sensor instrumentation, data analysis, inference
+          and prediction via their mobile research SDK. Role included consulting,
+          brainstorming and occasional development of proof-of-concepts.
+
+  - company: University of Oulu
+    roles:
+      - title: Associate Professor (Mobile Computing)
+        dates: July 2019 – August 2021
+        location: Oulu, Finland
+        description: >-
+          Community Instrumentation & Awareness (CIA) research group: innovative
+          research in quantitative and qualitative evaluation and analysis of
+          technology-derived data to better understand and impact individual and
+          social human behaviour in naturalistic settings. Stepped down from
+          tenure-track to focus on industry role.
+      - title: Research Group Director
+        dates: January 2017 – August 2021
+        location: Oulu, Finland
+        description: >-
+          Director of the CIA research group within the Center for Ubiquitous Computing
+          (€2.6M annual budget): research on next-generation interactive technologies
+          across Ubiquitous Computing and HCI, spanning modelling of human behaviour,
+          augmenting physical spaces, and systems engineering for ubiquitous applications.
+      - title: Adjunct Professor (Mobile Computing)
+        dates: October 2016 – July 2019
+        location: Center for Ubiquitous Computing
+        description: >-
+          Taught undergraduate and graduate courses: Mobile and Social Computing;
+          Applied Computing Projects I (BSc) and II (MSc); Human-Computer Interaction;
+          Research Methods for Graduate Students (R, data analysis, ML, statistical
+          tests, academic writing).
+      - title: Senior Research Fellow
+        dates: January 2018 – June 2019
+        location: Oulu, Finland
+        description: >-
+          Led the CIA research group and served on the Faculty's Recruitment Committee
+          and other administrative tasks.
+      - title: Post-Doctoral Ubicomp Research Scientist
+        dates: September 2013 – September 2016
+        location: Oulu, Finland
+        description: >-
+          Designing the future world of technology, mobility and lifestyle at the
+          Center for Ubiquitous Computing. Included a visiting term at the Centre of
+          Environmental Respiratory Health (Faculty of Medicine), developing a social
+          and environmental probe to assess effects on asthma patients' daily lives.
+      - title: Ph.D. in Computer Science
+        dates: August 2011 – September 2013
+        location: University of Oulu, Finland
+        description: >-
+          AWARE: a mobile context-awareness layer for ubiquitous and mobile
+          applications. Using phones' and social sensors for data that changes
+          device's behavior according to context. A framework for collaboration on
+          ubiquitous and mobile research. More information: awareframework.com
+
+  - company: Academy of Finland
+    roles:
+      - title: Academy of Finland Research Fellow
+        dates: May 2018 – August 2021
+        location: Finland
+        description: >-
+          Awarded a 5-year research fellowship to pursue the SENSATE project with the
+          UCLA Depression Grand Challenge. Project was halted after COVID-19.
+
+  - company: UCLA Health
+    roles:
+      - title: UCLA Depression Grand Challenge Advisory Board Member
+        dates: October 2017 – September 2020
+        description: >-
+          Enabled data collection of contextual vectors providing deeper, fine-grained
+          insight into the development of depression behaviour via sensor
+          instrumentation with AWARE — scaling AWARE to support 100K+ concurrent
+          devices, machine learning and other functionality.
+
+  - company: IndoorAtlas Inc
+    roles:
+      - title: Android Developer for SDK Core Team
+        dates: January 2016 – March 2016
+        location: Oulu, Finland
+        description: >-
+          Improved the indoor-positioning Android SDK by adding runtime sensor-context
+          to optimise battery life and the user experience of the Blue Dot functionality.
+
+  - company: Haltian Oy
+    roles:
+      - title: Visionary R&D Scientist
+        dates: September 2015 – January 2016
+        location: Oulu, Finland
+        description: >-
+          Idealised, planned and improved the functionality of a novel family product,
+          Snowfox — keeping families connected with location-aware guardianship apps.
+
+  - company: Carnegie Mellon University
+    roles:
+      - title: Visiting Lecturer
+        dates: August 2014 – December 2014
+        location: Pittsburgh, United States
+        description: >-
+          Co-taught User Centered Research and Evaluation (UCRE'14). Collaborated with
+          Prof. Anind Dey's Ubicomp Lab on three research projects with UPMC: Parkinson
+          symptom tracking, cancer treatment side-effect tracking, and binge-drinking
+          social signals.
+      - title: Ubicomp Research Scientist
+        dates: February 2011 – August 2011
+        location: Pittsburgh, United States
+        description: >-
+          Context-aware research, ubiquitous computing, mobile computing, sensor-based
+          logging and tools.
+      - title: Ubicomp Research Internship
+        dates: June 2010 – September 2010
+        description: >-
+          User research, data mining and visualization, user studies and interviews for
+          the Ubicomp Lab group.
+
+  - company: University of Cambridge
+    roles:
+      - title: Visiting Post-Doctoral Ubicomp Research Scientist
+        dates: June 2014 – July 2014
+        location: Computer Laboratories, United Kingdom
+        description: >-
+          Designed social context probes to assess smartphone usage, ambient noise
+          classification and geo-fenced social semantics.
+
+  - company: Madeira Interactive Technologies Institute
+    roles:
+      - title: HCI Researcher
+        dates: August 2009 – January 2011
+        location: Funchal, Madeira
+        description: >-
+          User research, usability analysis, interface and interaction design for the
+          SINAIS project.
+
+  - company: TotalCenter Lda
+    roles:
+      - title: Project Manager, Software Engineer
+        dates: November 2008 – April 2009
+        description: >-
+          Development team project lead: requirements, architecture and system
+          modeling, interface prototyping and usability analysis.
+
+  - company: University of Pittsburgh
+    roles:
+      - title: HCI Researcher for Dental Informatics
+        dates: 2009
+        description: >-
+          User research, data mining and visualization, user studies and contextual
+          inquiries for the DMD Project at the School of Medicine.
+
+  - company: Expedita SA
+    roles:
+      - title: Web Software Engineer
+        dates: September 2004 – August 2008
+        description: >-
+          PHP software engineer and UI developer. Web interface prototyping,
+          implementation and usability analysis.
+
+education:
+  - school: University of Oulu
+    degree: Doctor of Technology, Computer Science (Ubiquitous and Mobile Computing)
+    dates: 2011 – 2013
+  - school: Carnegie Mellon University
+    degree: Master's, Human-Computer Interaction
+    dates: 2009 – 2010
+  - school: Universidade da Madeira
+    degree: Master's, Software Engineering
+    dates: 2007 – 2009
+  - school: Universidade da Madeira
+    degree: Major, Computer Science
+    dates: 2001 – 2007
+
+awards:
+  - name: Best Young Teacher Of The Year
+  - name: CARE — Context-Awareness for Elderly Care
+  - name: AWARE — Human and Social Context for Wellbeing
+  - name: STOP — Sentient Tracking Of Parkinson's
+  - name: SENSATE — Entropy-AWARE Instrumentation for Just-In-Time Anomalous Human Behaviour Interventions
+
+certifications:
+  - name: Computing for Data Analysis

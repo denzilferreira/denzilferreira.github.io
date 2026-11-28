@@ -87,10 +87,14 @@ menu:
       name: Journal
       url: /post/
       weight: 200
+    - identifier: cv
+      name: CV
+      url: /cv/
+      weight: 300
     - identifier: archives
       name: Archives
       url: /archives/
-      weight: 300
+      weight: 400
 
 outputs:
   home:

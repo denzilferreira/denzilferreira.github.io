@@ -1,0 +1,157 @@
+{{- define "main" }}
+{{- $cv := hugo.Data.cv -}}
+<article class="cv-page">
+    <header class="cv-header">
+        <h1>{{ $cv.basics.name }}</h1>
+        <p class="cv-headline">{{ $cv.basics.headline }}</p>
+        <p class="cv-contact">
+            {{ $cv.basics.location }}
+            {{- with $cv.basics.email }} · <a href="mailto:{{ . }}">{{ . }}</a>{{ end }}
+            {{- with $cv.basics.phone }} · {{ . }}{{ end }}
+            {{- range $cv.basics.links }} · <a href="{{ .url }}" target="_blank" rel="noopener noreferrer me">{{ .label }}</a>{{ end }}
+        </p>
+    </header>
+
+    <section class="cv-section">
+        <p>{{ $cv.basics.summary }}</p>
+        {{- with $cv.basics.focus }}
+        <p class="cv-tags">
+            {{- range . }}<span class="cv-tag">{{ . }}</span>{{ end }}
+        </p>
+        {{- end }}
+        {{- with $cv.basics.languages }}
+        <p class="cv-meta"><strong>Languages:</strong> {{ delimit . ", " }}</p>
+        {{- end }}
+    </section>
+
+    <section class="cv-section">
+        <h2>Experience</h2>
+        {{- range $cv.experience }}
+        <div class="cv-org">
+            <h3 class="cv-company">{{ .company }}</h3>
+            {{- range .roles }}
+            <div class="cv-role">
+                <div class="cv-role-head">
+                    <span class="cv-role-title">{{ .title }}</span>
+                    <span class="cv-role-dates">{{ .dates }}</span>
+                </div>
+                {{- with .location }}<div class="cv-role-location">{{ . }}</div>{{ end }}
+                {{- with .description }}<p>{{ . }}</p>{{ end }}
+            </div>
+            {{- end }}
+        </div>
+        {{- end }}
+    </section>
+
+    <section class="cv-section">
+        <h2>Education</h2>
+        {{- range $cv.education }}
+        <div class="cv-role">
+            <div class="cv-role-head">
+                <span class="cv-role-title">{{ .school }}</span>
+                <span class="cv-role-dates">{{ .dates }}</span>
+            </div>
+            <div class="cv-role-location">{{ .degree }}</div>
+        </div>
+        {{- end }}
+    </section>
+
+    {{- with $cv.awards }}
+    <section class="cv-section">
+        <h2>Awards &amp; Selected Projects</h2>
+        <ul>
+            {{- range . }}
+            <li>{{ .name }}</li>
+            {{- end }}
+        </ul>
+    </section>
+    {{- end }}
+
+    {{- with $cv.certifications }}
+    <section class="cv-section">
+        <h2>Certifications</h2>
+        <ul>
+            {{- range . }}
+            <li>{{ .name }}</li>
+            {{- end }}
+        </ul>
+    </section>
+    {{- end }}
+</article>
+
+<style>
+    .cv-page {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    .cv-header h1 {
+        margin-bottom: 4px;
+    }
+    .cv-headline {
+        color: var(--secondary);
+        font-size: 16px;
+    }
+    .cv-contact {
+        color: var(--secondary);
+        font-size: 14px;
+    }
+    .cv-section {
+        margin-top: 32px;
+    }
+    .cv-section > h2 {
+        font-size: 22px;
+        border-bottom: 2px solid var(--border);
+        padding-bottom: 6px;
+        margin-bottom: 16px;
+    }
+    .cv-org {
+        margin-bottom: 24px;
+    }
+    .cv-company {
+        font-size: 18px;
+        margin-bottom: 8px;
+    }
+    .cv-role {
+        margin-bottom: 14px;
+        padding-left: 12px;
+        border-left: 3px solid var(--border);
+    }
+    .cv-role-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        column-gap: 12px;
+    }
+    .cv-role-title {
+        font-weight: 600;
+    }
+    .cv-role-dates,
+    .cv-role-location {
+        color: var(--secondary);
+        font-size: 14px;
+    }
+    .cv-tags {
+        margin-top: 12px;
+    }
+    .cv-tag {
+        display: inline-block;
+        background: var(--code-bg);
+        border-radius: 8px;
+        padding: 3px 10px;
+        margin: 0 6px 6px 0;
+        font-size: 13px;
+    }
+    .cv-meta {
+        color: var(--secondary);
+        font-size: 14px;
+    }
+    @media print {
+        .header, .footer, .theme-toggle, .breadcrumbs {
+            display: none !important;
+        }
+        .cv-role, .cv-org {
+            break-inside: avoid;
+        }
+    }
+</style>
+{{- end }}
