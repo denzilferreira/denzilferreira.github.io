@@ -16,15 +16,14 @@
     </header>
 
     <section class="cv-timeline" aria-label="Career timeline">
-        <div class="cv-timeline-scroll">
-            <div class="cv-timeline-track">
+        <div class="cv-timeline-track">
                 <div class="cv-timeline-axis"></div>
                 {{- range $y := seq 2005 2 2025 }}
                 {{- $tick := time.AsTime (printf "%d-01-01" $y) }}
                 <span class="cv-tl-tick" style="left: {{ mul (div (float (sub $tick.Unix $min.Unix)) $span) 100 }}%"></span>
                 <span class="cv-tl-year" style="left: {{ mul (div (float (sub $tick.Unix $min.Unix)) $span) 100 }}%">{{ $y }}</span>
                 {{- end }}
-                <span class="cv-tl-year" style="left: 100%">now</span>
+                <span class="cv-tl-year" style="left: auto; right: 0; transform: none">now</span>
                 {{- range $ci, $org := $cv.experience }}
                 {{- range $org.roles }}
                 {{- $start := time.AsTime (printf "%s-01" .start) }}
@@ -33,7 +32,6 @@
                     data-tip="{{ $org.company }} — {{ .title }} ({{ .dates }})"></span>
                 {{- end }}
                 {{- end }}
-            </div>
         </div>
         <div class="cv-timeline-legend">
             {{- range $ci, $org := $cv.experience }}
@@ -130,19 +128,14 @@
     .cv-timeline {
         margin-top: 28px;
     }
-    .cv-timeline-scroll {
-        overflow-x: auto;
-        padding-bottom: 4px;
-    }
     .cv-timeline-track {
         position: relative;
-        min-width: 820px;
-        height: 64px;
+        height: 84px;
         margin: 0 10px;
     }
     .cv-timeline-axis {
         position: absolute;
-        top: 30px;
+        top: 40px;
         left: 0;
         right: 0;
         height: 2px;
@@ -150,23 +143,23 @@
     }
     .cv-tl-tick {
         position: absolute;
-        top: 30px;
+        top: 40px;
         width: 1px;
-        height: 7px;
+        height: 9px;
         background: var(--border);
     }
     .cv-tl-year {
         position: absolute;
-        top: 41px;
+        top: 53px;
         transform: translateX(-50%);
-        font-size: 11px;
+        font-size: 12px;
         color: var(--secondary);
     }
     .cv-tl-dot {
         position: absolute;
-        top: 25px;
-        width: 12px;
-        height: 12px;
+        top: 34px;
+        width: 14px;
+        height: 14px;
         border-radius: 50%;
         transform: translateX(-50%);
         background: var(--c);
@@ -174,9 +167,9 @@
         cursor: pointer;
     }
     .cv-tl-dot.current {
-        top: 23px;
-        width: 16px;
-        height: 16px;
+        top: 31px;
+        width: 20px;
+        height: 20px;
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent);
     }
     .cv-tl-dot:hover::after {
@@ -262,6 +255,11 @@
     .cv-meta {
         color: var(--secondary);
         font-size: 14px;
+    }
+    @media screen and (max-width: 768px) {
+        .cv-timeline {
+            display: none;
+        }
     }
     @media print {
         .header, .footer, .theme-toggle, .breadcrumbs {
