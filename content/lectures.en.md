@@ -1,7 +1,7 @@
 ---
-title: "Videos"
-layout: videos
-url: /videos/
+title: "Lectures"
+layout: lectures
+url: /lectures/
 summary: Lectures, labs and demos from Denzil Ferreira's Mobile Computing courses
 ShowReadingTime: false
 ShowBreadCrumbs: false

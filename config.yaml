@@ -58,11 +58,6 @@ params:
     imageTitle: Denzil Ferreira
     imageWidth: 120
     imageHeight: 120
-    buttons:
-      - name: About
-        url: /about/
-      - name: CV
-        url: /cv/
   socialIcons:
     - title: LinkedIn
       url: https://www.linkedin.com/in/denzilferreira
@@ -95,14 +90,14 @@ menu:
     - identifier: about
       name: About
       url: /about/
-      weight: 200
+      weight: 500
     - identifier: cv
       name: CV
       url: /cv/
       weight: 300
-    - identifier: videos
-      name: Videos
-      url: /videos/
+    - identifier: lectures
+      name: Lectures
+      url: /lectures/
       weight: 400
 
 outputs:
@@ -110,3 +105,4 @@ outputs:
     - HTML
     - RSS
     - JSON
+
