@@ -176,8 +176,9 @@
         var timeEl = document.getElementById("ww-time");
         var NS = "http://www.w3.org/2000/svg";
         var LAT = {{ .lat }}, LON = {{ .lon }}, TZ = "{{ .timezone }}";
-        // initial view centre: northern Europe, so Oulu sits comfortably in frame
-        var center = [20, 55];
+        // initial view centre; Earth's axial tilt in degrees
+        var view = { lon: 20, lat: 20 };
+        var AXIAL_TILT = 23.4;
         var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
         function loadScript(src) {
@@ -224,6 +225,14 @@
             var graticule = d3.geoGraticule().step([15, 15]);
             var nightCircle = d3.geoCircle().precision(2).radius(90);
             var radius = 200;
+            // Inertial view: the Sun (and therefore the night shadow) is fixed
+            // at its current position while the Earth spins beneath it, once
+            // per animation-day, tilted on its axis by 23.4 degrees.
+            var sun = subsolarPoint(new Date());
+            var antiLat = -sun[1];
+            var antiLon0 = ((sun[0] + 180 + 540) % 360) - 180;
+            var spinDeg = 0; // accumulated Earth rotation
+            var dragLon = 0; // manual spin offsets from dragging
             var needsRebuild = true;
 
             function el(name, cls) {
@@ -250,9 +259,9 @@
             markerG.appendChild(dotNode);
             markerG.appendChild(labelNode);
 
-            function setCenter(c) {
-                center = c;
-                projection.rotate([-center[0], -center[1]]);
+            function applyRotation() {
+                var lon = view.lon - spinDeg + dragLon;
+                projection.rotate([-lon, -view.lat, -AXIAL_TILT]);
                 needsRebuild = true;
             }
 
@@ -264,12 +273,16 @@
                 needsRebuild = true;
             }
 
-            // heavier paths: only rebuilt on resize / drag, not every animation frame
-            function rebuildStatic() {
+            function rebuild() {
                 sphereNode.setAttribute("d", path({ type: "Sphere" }));
                 gratNode.setAttribute("d", path(graticule()));
                 landNode.setAttribute("d", path(land));
+                // the anti-solar point drifts westward in geographic coordinates
+                // at exactly the spin rate, keeping the shadow fixed relative to
+                // the Sun (it only slides when the user drags the globe)
+                nightNode.setAttribute("d", path(nightCircle.center([antiLon0 - spinDeg, antiLat])()));
                 var p = projection([LON, LAT]);
+                var center = [view.lon - spinDeg + dragLon, view.lat];
                 var visible = p && d3.geoDistance([LON, LAT], center) < 1.53; // ~88 deg
                 markerG.style.display = visible ? "" : "none";
                 if (visible) {
@@ -277,13 +290,6 @@
                     labelNode.setAttribute("x", 6);
                     labelNode.setAttribute("y", -5);
                 }
-            }
-
-            // night = hemisphere centred on the anti-solar point
-            function updateNight(t) {
-                var s = subsolarPoint(new Date(t));
-                var anti = [((s[0] + 180 + 540) % 360) - 180, -s[1]];
-                nightNode.setAttribute("d", path(nightCircle.center(anti)()));
             }
 
             // drag to spin the globe
@@ -297,35 +303,44 @@
             svg.addEventListener("pointermove", function (e) {
                 if (!dragging) return;
                 var k = (180 / radius) * 0.6;
-                var lon = center[0] - (e.clientX - lastX) * k;
-                var lat = Math.max(-89, Math.min(89, center[1] + (e.clientY - lastY) * k));
+                dragLon -= (e.clientX - lastX) * k;
+                view.lat = Math.max(-80, Math.min(80, view.lat + (e.clientY - lastY) * k));
                 lastX = e.clientX; lastY = e.clientY;
-                setCenter([lon, lat]);
+                applyRotation();
             });
             function endDrag() { dragging = false; svg.classList.remove("ww-dragging"); }
             svg.addEventListener("pointerup", endDrag);
             svg.addEventListener("pointercancel", endDrag);
 
-            // slow animation: 1 real second = 1 simulated minute (a day in 24 min)
-            var simTime = Date.now();
+            // slow animation: 1 real second = 1 simulated minute,
+            // i.e. one full rotation of the Earth every ~24 minutes
             var SPEED = 60;
             var paused = false;
-            var lastFrame = performance.now();
+            var lastTick = performance.now();
+            var lastBuild = 0;
             svg.addEventListener("mouseenter", function () { paused = true; });
             svg.addEventListener("mouseleave", function () { paused = false; });
             function frame(now) {
-                if (!paused && !dragging && !reduced) simTime += (now - lastFrame) * SPEED;
-                lastFrame = now;
-                if (needsRebuild) { rebuildStatic(); needsRebuild = false; }
-                updateNight(simTime);
+                var dt = now - lastTick;
+                lastTick = now;
+                if (!paused && !dragging && !reduced) {
+                    spinDeg += dt * SPEED * 360 / 86400000;
+                    applyRotation();
+                }
+                if (needsRebuild && now - lastBuild > 33) { // ~30 fps rebuild
+                    rebuild();
+                    needsRebuild = false;
+                    lastBuild = now;
+                }
                 requestAnimationFrame(frame);
             }
 
-            setCenter(center);
+            applyRotation();
             resize();
             if (window.ResizeObserver) new ResizeObserver(resize).observe(svg);
             else window.addEventListener("resize", resize);
-            if (!reduced) requestAnimationFrame(frame);
+            if (reduced) rebuild();
+            else requestAnimationFrame(frame);
 
             section.hidden = false;
             fetchWeather();
