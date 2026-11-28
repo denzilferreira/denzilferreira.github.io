@@ -1,0 +1,46 @@
+{{- /* Self-hosted Inter variable font (latin subset) — crisp on screen, excellent at print sizes */ -}}
+<link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+    @font-face {
+        font-family: "Inter";
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url("/fonts/InterVariable.woff2") format("woff2");
+    }
+    @font-face {
+        font-family: "Inter";
+        font-style: italic;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url("/fonts/InterVariable-Italic.woff2") format("woff2");
+    }
+    html {
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        font-optical-sizing: auto;
+    }
+    /* PaperMod's reset.css sets the family on body, so override there */
+    body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+            Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+    }
+    h1, h2, h3, h4, h5, h6 {
+        letter-spacing: -0.015em;
+        font-weight: 700;
+    }
+    /* tabular figures keep dates aligned in the CV role rows */
+    .cv-role-dates, .cv-tl-year {
+        font-variant-numeric: tabular-nums;
+    }
+    @media print {
+        /* slightly tighter tracking and full-weight control for ink */
+        html {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        h1, h2, h3 {
+            letter-spacing: -0.01em;
+        }
+    }
+</style>
