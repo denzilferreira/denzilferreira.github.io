@@ -1,8 +1,15 @@
 {{- define "main" }}
 <article class="about-page">
-    <header class="post-header">
-        <h1 class="post-title">{{ .Title }}</h1>
+    <header class="about-header">
+        <h1>{{ .Title }}</h1>
     </header>
+
+    <style>
+        /* match the heading size/position of the CV and Lectures pages */
+        .about-header h1 {
+            margin-bottom: 4px;
+        }
+    </style>
     <div class="post-content md-content">
         {{ .Content }}
     </div>
