@@ -1,0 +1,166 @@
+{{- define "main" }}
+{{- $p := hugo.Data.projects -}}
+{{- /* declared up-front: Go templates need $proj/$repo to exist before the loops assign them */}}
+{{- $proj := dict -}}
+{{- $repo := "" -}}
+<article class="projects-page">
+    <header class="projects-header">
+        <h1>{{ .Title }}</h1>
+        <p class="projects-intro">The open-source work behind my Mobile Computing and MobiSocial research
+            and my time at the Center for Ubiquitous Computing. Everything here sits on my
+            <a href="{{ $p.owner }}" target="_blank" rel="noopener noreferrer me">GitHub profile</a>,
+            except the shared AWARE components, which live in the
+            <a href="{{ $p.org }}" target="_blank" rel="noopener noreferrer">AWAREframework org</a>.</p>
+    </header>
+
+    {{- range $s := $p.sections }}
+    <section class="projects-section" id="{{ $s.id }}">
+        <h2>{{ $s.title }}</h2>
+        {{- with $s.description }}<p class="projects-desc">{{ . }}</p>{{ end }}
+        <div class="project-grid">
+            {{- range $s.projects }}
+            {{- $proj = . }}
+            {{- $repo = $p.owner }}
+            {{- if $proj.org }}{{- $repo = $p.org }}{{- end }}
+            <article class="project-card">
+                <h3 class="project-name">
+                    <a href="{{ $repo }}/{{ $proj.name }}" target="_blank" rel="noopener noreferrer">{{ $proj.title }}</a>
+                </h3>
+                {{- with $proj.blurb }}<p class="project-blurb">{{ . }}</p>{{ end }}
+                <p class="project-meta">
+                    <span class="project-lang">{{ $proj.lang }}</span>
+                    {{- with $proj.years }}<span class="project-sep" aria-hidden="true"> · </span><span>{{ . }}</span>{{ end }}
+                    {{- if $proj.stars }}<span class="project-sep" aria-hidden="true"> · </span><span>{{ $proj.stars }} stars{{- if $proj.forks }} · {{ $proj.forks }} forks{{- end }}</span>{{ end }}
+                    {{- if $proj.archived }}<span class="project-sep" aria-hidden="true"> · </span><span class="project-archived">archived</span>{{ end }}
+                    {{- if $proj.org }}<span class="project-sep" aria-hidden="true"> · </span><span class="project-org">AWAREframework org</span>{{ end }}
+                </p>
+                {{- with $proj.site }}
+                <p class="project-site"><a href="{{ . }}" target="_blank" rel="noopener noreferrer">project site</a></p>
+                {{- end }}
+            </article>
+            {{- end }}
+        </div>
+    </section>
+    {{- end }}
+
+    {{- with $p.languages }}
+    <section class="projects-section languages-section" id="languages">
+        <h2>Programming languages</h2>
+        <p class="projects-desc">Ordered by how much of my own code sits in each one. The CV page lists spoken languages instead.</p>
+        <ul class="lang-list">
+            {{- range $p.languages }}
+            <li class="lang-item">
+                <span class="lang-name">{{ .name }}</span>
+                <span class="lang-since">since {{ .since }}</span>
+                <span class="lang-note">{{ .where }}</span>
+            </li>
+            {{- end }}
+        </ul>
+    </section>
+    {{- end }}
+</article>
+
+<style>
+    .projects-page {
+        max-width: 960px;
+        margin: 0 auto;
+    }
+    .projects-header h1 {
+        margin-bottom: 4px;
+    }
+    .projects-intro {
+        color: var(--secondary);
+    }
+    .projects-section {
+        margin-top: 32px;
+    }
+    .projects-section > h2 {
+        font-size: 22px;
+        border-bottom: 2px solid var(--border);
+        padding-bottom: 6px;
+        margin-bottom: 6px;
+    }
+    .projects-desc {
+        color: var(--secondary);
+        font-size: 14px;
+        margin-top: 0;
+    }
+    .project-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 18px;
+        margin-top: 14px;
+    }
+    .project-card {
+        background: var(--entry);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+    .project-name {
+        font-size: 16px;
+        margin: 0 0 6px;
+    }
+    .project-name a {
+        color: var(--primary);
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .project-name a:hover {
+        text-decoration: underline;
+    }
+    .project-blurb {
+        font-size: 14px;
+        margin: 0 0 8px;
+    }
+    .project-meta {
+        font-size: 13px;
+        color: var(--secondary);
+        margin: 0;
+    }
+    .project-archived,
+    .project-org {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1px 7px;
+        font-size: 12px;
+    }
+    .project-site {
+        margin: 8px 0 0;
+        font-size: 13px;
+    }
+    .lang-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 12px;
+        list-style: none;
+        padding: 0;
+        margin: 14px 0 0;
+    }
+    .lang-item {
+        background: var(--entry);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+    .lang-name {
+        color: var(--primary);
+        font-weight: 600;
+    }
+    .lang-since {
+        color: var(--secondary);
+        font-size: 13px;
+    }
+    .lang-note {
+        display: block;
+        font-size: 14px;
+        margin-top: 2px;
+    }
+    @media (max-width: 600px) {
+        .project-grid {
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 12px;
+        }
+    }
+</style>
+{{- end }}

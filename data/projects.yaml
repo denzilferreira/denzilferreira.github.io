@@ -1,0 +1,190 @@
+owner: https://github.com/denzilferreira
+org: https://github.com/AWAREframework
+sections:
+  - id: aware
+    title: "AWARE framework"
+    description: "The open-source platform my research runs on. Participants install the client, sensors and plugins stream to the server; everything else on this page is built on top of it."
+    projects:
+      - name: aware-client
+        title: "AWARE Client"
+        blurb: "The Android research app my studies ship. It collects the built-in sensors plus whatever plugins a study adds, then streams everything to an AWARE server instance."
+        lang: Java
+        years: "2014-2023"
+        stars: 89
+        forks: 78
+        archived: true
+        site: https://awareframework.com
+      - name: aware-server
+        title: "AWARE Server"
+        blurb: "The server side of the platform: the dashboard that receives the streams and exposes them to researchers."
+        lang: PHP
+        years: "2015-2020"
+        stars: 14
+        forks: 21
+        archived: true
+      - name: aware-micro
+        title: "AWARE Micro"
+        blurb: "A leaner variant of the client for short, focused studies where the full stack would be more than participants need."
+        lang: Kotlin
+        years: "2019-2024"
+        stars: 17
+        forks: 22
+      - name: aware-plugin-template
+        title: "Plugin template"
+        blurb: "The starting point I used whenever I wrote a new plugin, kept in sync with the current core library."
+        lang: Java
+        years: "2015-2019"
+        stars: 6
+        forks: 12
+        archived: true
+      - name: com.aware.plugin.device_usage
+        title: "Device usage plugin"
+        blurb: "Counts usage and non-usage sessions from the screen sensor, treating a session as starting when the phone is unlocked."
+        lang: Java
+        years: "2014-2019"
+        stars: 3
+        forks: 6
+        archived: true
+      - name: com.aware.plugin.google.activity_recognition
+        title: "Activity recognition plugin"
+        blurb: "Classifies how the participant is moving: still, walking, running, cycling or in a vehicle."
+        lang: Java
+        years: "2014-2019"
+        stars: 1
+        forks: 7
+        archived: true
+      - name: com.aware.plugin.ambient_noise
+        title: "Ambient noise plugin"
+        blurb: "Measures noise in Hz and dB and labels each sample as a noisy or a quiet moment, using 50 dB as the threshold."
+        lang: Java
+        years: "2014-2020"
+        stars: 1
+        forks: 4
+        archived: true
+      - name: com.aware.plugin.google.fused_location
+        title: "Fused location plugin"
+        blurb: "Google's Fused Locations API for energy efficient tracking, with geofences participants can define themselves."
+        lang: Java
+        years: "2015-2020"
+        archived: true
+      - name: com.aware.plugin.esm.scheduler
+        title: "ESM scheduler plugin"
+        blurb: "Lets me schedule experience sampling questions with participants through a shared Google Calendar."
+        lang: Java
+        years: "2017-2020"
+        archived: true
+      - name: com.aware.plugin.sentimental
+        title: "Sentiment analysis plugin"
+        blurb: "Runs sentiment analysis over text typed into designated applications."
+        lang: Java
+        years: "2019-2020"
+        archived: true
+
+  - id: research
+    title: "Research deployments"
+    description: "Standalone apps and probes I wrote for one study each, mostly pointed at a single research question and retired once that study ended."
+    projects:
+      - name: Encounter
+        title: "Encounter"
+        blurb: "Automated co-presence logging for contact tracing: it records that two people were together, keeping the record privacy-aware rather than storing who met whom."
+        lang: Kotlin
+        years: "2020"
+        stars: 2
+        site: https://encounter.denzilferreira.com
+      - name: STOP
+        title: "STOP"
+        blurb: "The Parkinson's project listed on my CV, built on AWARE's library at the Center for Ubiquitous Computing. The code lives in the AWAREframework org, not on my own profile."
+        lang: Java
+        years: "2018-2019"
+        org: true
+      - name: PEHMO
+        title: "PEHMO"
+        blurb: "The application I used in the PEHMO project, pairing phone sensing with ambient conditions."
+        lang: Kotlin
+        years: "2019"
+        stars: 1
+        site: http://www.ubicomp-cia.com/
+      - name: pehmo-piruuvi
+        title: "PEHMO RuuviTag bridge"
+        blurb: "Raspberry Pi script that reads RuuviTags and posts indoor ambient conditions to the study server every 15 minutes."
+        lang: Python
+        years: "2019"
+        site: http://www.ubicomp-cia.com/
+      - name: com.aware.plugin.upmc.cancer
+        title: "UPMC Oncology app"
+        blurb: "Standalone app for the oncology collaboration with Dr. Carissa Low, covering the studies codenamed Rhythms, sQoL and Dash."
+        lang: Java
+        years: "2014-2020"
+        stars: 2
+        forks: 5
+      - name: com.aware.plugin.studentlife.audio_final
+        title: "Conversation detection plugin"
+        blurb: "Detects whether the participant is in a conversation, sampling audio on a duty cycle of one minute of collection and three minutes of pause."
+        lang: Java
+        years: "2016-2020"
+        stars: 5
+        forks: 5
+        archived: true
+      - name: com.aware.plugin.ucla.dgc
+        title: "UCLA Depression Grand Challenge app"
+        blurb: "Standalone build I ran for the DGC work during my time at Carnegie Mellon."
+        lang: Java
+        years: "2017-2018"
+        archived: true
+      - name: com.aware.plugin.cmu_esm
+        title: "CMU experience sampling plugin"
+        blurb: "Schedules experience sampling questions for the CMU deployment."
+        lang: Java
+        years: "2016-2017"
+        archived: true
+      - name: Spark
+        title: "Spark"
+        blurb: "Phone plus wearable task labeller used for Parkinson's monitoring."
+        lang: Java
+        years: "2014-2015"
+      - name: com.aware.plugin.chf
+        title: "Coronary heart failure study"
+        blurb: "Deployment for the coronary heart failure study, a short run in early 2015."
+        lang: Java
+        years: "2015"
+      - name: com.aware.byob
+        title: "UPMC binge drinking app"
+        blurb: "The BYOB deployment at UPMC, an early sibling of the AWARE work."
+        lang: Java
+        years: "2014"
+      - name: TemporalUX
+        title: "TemporalUX"
+        blurb: "Probe for investigating longitudinal temporal user experience."
+        lang: Java
+        years: "2015"
+      - name: twitterviz
+        title: "twitterviz"
+        blurb: "Twitter visualisation I had on Google Code, exported here when that went away."
+        lang: Java
+        years: "2015"
+
+languages:
+  - name: Java
+    where: "The bulk of my code: the AWARE client, every plugin, and the research deployments."
+    since: 2014
+  - name: Kotlin
+    where: "AWARE Micro, Encounter, PEHMO and the LineageOS trees for the e-ink phones."
+    since: 2019
+  - name: PHP
+    where: "The AWARE server dashboard that serves the collected streams."
+    since: 2015
+  - name: JavaScript
+    where: "Client side of that dashboard, plus the interactive parts of this site: the globe, the Mastodon feed and the publications list."
+    since: 2015
+  - name: HTML & CSS
+    where: "The dashboard's front end and the site itself."
+    since: 2015
+  - name: Python
+    where: "Small tools rather than products: the RuuviTag bridge for PEHMO, and the Pygame shooter."
+    since: 2019
+  - name: Shell
+    where: "Build and packaging scripts around the Android trees."
+    since: 2019
+  - name: Vala
+    where: "SMSty, written against GTK bindings instead of the usual C or Python."
+    since: 2019

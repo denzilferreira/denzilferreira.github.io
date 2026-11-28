@@ -95,6 +95,10 @@ menu:
       name: CV
       url: /cv/
       weight: 300
+    - identifier: projects
+      name: Projects
+      url: /projects/
+      weight: 350
     - identifier: lectures
       name: Lectures
       url: /lectures/
