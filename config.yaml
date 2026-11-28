@@ -76,6 +76,9 @@ params:
     - title: Scholar
       url: https://scholar.google.fi/citations?user=d4rhcDAAAAAJ
       name: googlescholar
+    - title: YouTube
+      url: https://www.youtube.com/@DenzilFerreira
+      name: youtube
     - title: Mastodon
       url: https://techhub.social/@denzilferreira
       name: mastodon
@@ -97,6 +100,10 @@ menu:
       name: CV
       url: /cv/
       weight: 300
+    - identifier: videos
+      name: Videos
+      url: /videos/
+      weight: 400
 
 outputs:
   home:

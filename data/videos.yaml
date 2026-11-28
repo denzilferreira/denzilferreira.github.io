@@ -1,0 +1,357 @@
+channel: https://www.youtube.com/@DenzilFerreira
+sections:
+  - id: lectures
+    title: "Lectures"
+    description: "Recorded lectures from the Mobile Computing course at the University of Oulu."
+    videos:
+      - id: dvpkoXlA_sI
+        title: "Lecture 1: Introduction to Mobile Computing"
+        duration: "1:19:59"
+      - id: CSMEppd3zMM
+        title: "Lecture 2: Interacting with the user"
+        duration: "1:03:06"
+      - id: V3WJyOD4J2M
+        title: "Lecture 3: Introduction to Kotlin"
+        duration: "1:32:36"
+      - id: n5dvz_IEOyI
+        title: "Lecture 4: Sensing the world"
+        duration: "1:19:12"
+      - id: cIYT_tGlwhU
+        title: "Lecture 5: Multitasking on the go"
+        duration: "1:22:57"
+      - id: 0aEUvTbwY-A
+        title: "Lecture 6: Context-aware mobile services"
+        duration: "1:20:30"
+      - id: SjI0EcYErrg
+        title: "Lecture 7: Multimodal Interaction"
+        duration: "52:52"
+      - id: dDhHS7Be3tA
+        title: "Quick tutorial on coordinating a team project remotely"
+        duration: "9:29"
+  - id: labs
+    title: "Labs"
+    description: "Hands-on lab walkthroughs for the Mobile Computing course: Android Studio, Kotlin, sensors, geofencing and more."
+    videos:
+      - id: qNn-76KA-6w
+        title: "Lab 1: Getting started with Android Studio, emulator, \"Hello world\""
+        duration: "41:43"
+      - id: rq99ZI1Jbkw
+        title: "Lab 2: Prototyping an application: UI designer, Activities, Gradle, manifest"
+        duration: "1:35:49"
+      - id: HALHa9kTOmY
+        title: "Lab 3: Implementing functionality of activities, storing data"
+        duration: "1:36:45"
+      - id: fVw3Np-UQj4
+        title: "Lab 4: Scheduling tasks using AlarmManager and BroadcastReceivers"
+        duration: "1:44:10"
+      - id: wlHSlSO2hsw
+        title: "Lab 5: Where are you? Google Maps, Geocoding, GPS coordinates"
+        duration: "1:37:58"
+      - id: qIpg0U6A2EY
+        title: "Lab 6: Location-based reminders - Geofencing and Notifications"
+        duration: "1:43:39"
+      - id: KDKg-OXXjg8
+        title: "Lab 7: Wrapping up an application: debugging, sign, screenshots, screencast."
+        duration: "58:35"
+  - id: research
+    title: "Research demos"
+    description: "Short demos of research systems and tools, including AWARE, Securacy and STOP."
+    videos:
+      - id: LpZaX7XdXV0
+        title: "AWARE Framework."
+        duration: "1:34"
+      - id: sazpo_r8CZU
+        title: "Securacy on Google Play Store"
+        duration: "3:29"
+      - id: 4_Tl7sEJI44
+        title: "STOP: Sentient Tracking of Parkinson's"
+        duration: "1:18"
+      - id: yK7jReOKiP8
+        title: "Empatica E4 Labels"
+        duration: "1:14"
+      - id: aXl-Sa_SX4k
+        title: "CARE: Context-awareness for Elderly Care"
+        duration: "2:30"
+      - id: qry9JU4tEG8
+        title: "Bloomer - Fitness application for diabetics"
+        duration: "0:59"
+      - id: xeiVERrRcC0
+        title: "Leap of Faith: Enabling mid-air browser interaction"
+        duration: "2:01"
+      - id: pbAhErpzc7I
+        title: "The Gravity of Thought: Exploring Positively Surprising Interactions"
+        duration: "1:03"
+      - id: bi7MSo7GPTM
+        title: "Social Barometer: An Online Tool to Understand Urban and Social Buzz"
+        duration: "1:43"
+  - id: demos
+    title: "Student project demos"
+    description: "One-minute app pitches from student teams in the Mobile Computing and MobiSocial courses."
+    videos:
+      - id: qAgukJtbTuo
+        title: "Asteroid Shooter - Demo"
+        duration: "2:07"
+      - id: oVuD8KQDnYk
+        title: "WikiDRIVE"
+        duration: "1:56"
+      - id: rXn7WNlnC80
+        title: "Team 17 - Diamory"
+        duration: "1:35"
+      - id: DqedFEVwgtI
+        title: "LooMap"
+        duration: "1:15"
+      - id: LMVsbPWYGZA
+        title: "Deedsbee"
+        duration: "0:57"
+      - id: Dt8tl87tDJI
+        title: "Habit Cruncher"
+        duration: "1:02"
+      - id: Npm4fZ0zdyY
+        title: "ReceiptSplitter"
+        duration: "1:47"
+      - id: rwU4vmcIgLI
+        title: "Oulu"
+        duration: "1:23"
+      - id: 66HZ_PgXyLU
+        title: "FindMyHomie"
+        duration: "0:57"
+      - id: SHI0_y9zMRo
+        title: "What is in front of me?"
+        duration: "0:45"
+      - id: KSufuvEqeZ4
+        title: "QRCode Scanner"
+        duration: "1:06"
+      - id: tFBln0P2wFw
+        title: "KaljApp"
+        duration: "1:36"
+      - id: HZRmsSFSC6I
+        title: "Team 16 - Physical Memo"
+        duration: "1:04"
+      - id: bL30fJbljZU
+        title: "Team 15 - MoreLess"
+        duration: "3:35"
+      - id: YRU_1udlysc
+        title: "Team 14 - Ojobs"
+        duration: "1:43"
+      - id: jIxc-DhVOD0
+        title: "Team 13 - Kummi App"
+        duration: "2:51"
+      - id: NS7mdO0rvnM
+        title: "Team 12 - Calorie Tracker"
+        duration: "1:26"
+      - id: nufcGSXsJGA
+        title: "Team 11 - Psychopogical Test"
+        duration: "1:01"
+      - id: aChwL-VvqGE
+        title: "Team 10 - Get Ur S#!t Together"
+        duration: "1:18"
+      - id: 2Kn3yj-TeHA
+        title: "Team 9 - Summonerz"
+        duration: "1:46"
+      - id: EI6PgrK0gnk
+        title: "Team 8 - Rouman"
+        duration: "2:35"
+      - id: 69sHj0Eq96E
+        title: "Team 7 - BeerTracker"
+        duration: "1:15"
+      - id: 3mwbjfO9YP0
+        title: "Team 6 - Trip Diary"
+        duration: "1:32"
+      - id: p1WwfQJW2GA
+        title: "Team 5 - Draw"
+        duration: "1:04"
+      - id: FimCGVMtTd8
+        title: "Team 4 - Bookmarket"
+        duration: "1:03"
+      - id: Lbd1FcuwGvg
+        title: "Team 3 - Notebook"
+        duration: "1:50"
+      - id: MJmDwfVtSTQ
+        title: "Team 2 - Movie Gatalog"
+        duration: "1:10"
+      - id: fXtTsWFsQ8o
+        title: "Team 1 - Geodiary"
+        duration: "1:24"
+      - id: dQwcKA2vpn8
+        title: "BitWeather"
+        duration: "1:28"
+      - id: uO17GREOeWU
+        title: "What is up?"
+        duration: "1:09"
+      - id: xz3VB2a1y5M
+        title: "Sleep'N'Climb"
+        duration: "1:04"
+      - id: yF5Tz_-V5yI
+        title: "Mood & Exercise Tracker"
+        duration: "1:49"
+      - id: K3AP5pUQ0Q0
+        title: "Team Purple - Air Quality Measurement App: BREATH"
+        duration: "2:00"
+      - id: Sax5OHVphtM
+        title: "Team Gray - OnTime: Application for Controlled Medicine Regimen"
+        duration: "1:59"
+      - id: ZxmfBL_sTm4
+        title: "Team Green: Challenge Running"
+        duration: "2:00"
+      - id: V9RYY8DgMu8
+        title: "Team Orange: Musician"
+        duration: "1:52"
+      - id: mSlwTG8BwbY
+        title: "Team Yellow: XCell"
+        duration: "1:18"
+      - id: qqaZJwbJIak
+        title: "Team Indigo: Comment Hunter! An Android Application"
+        duration: "1:13"
+      - id: oy27cq26dvQ
+        title: "Team Blue - Pimp My Ride"
+        duration: "1:23"
+      - id: B3Eyso7_dxg
+        title: "Team Red - SKiCOACH"
+        duration: "2:04"
+      - id: tmCOPEIhjlA
+        title: "Focus"
+        duration: "1:02"
+      - id: rN9hcyRmdFw
+        title: "Migrane Log (\"Migreeniloki\", in Finnish)"
+        duration: "0:52"
+      - id: kexj_0I56yA
+        title: "Good Night and Day"
+        duration: "1:01"
+      - id: hOTHY63hXUQ
+        title: "ShakePaws"
+        duration: "1:02"
+      - id: eaNlXBjEjng
+        title: "FitneZ"
+        duration: "1:01"
+      - id: e_zGgstA9V4
+        title: "Travellers"
+        duration: "1:00"
+      - id: Ty2Sdbl_vWw
+        title: "FinOffer"
+        duration: "1:01"
+      - id: TcDnMHzfDAM
+        title: "Peeps Care"
+        duration: "1:01"
+      - id: RctLdrUdy5c
+        title: "Chronos"
+        duration: "1:01"
+      - id: KjIBRfm2U2Q
+        title: "Esport Coach"
+        duration: "1:05"
+      - id: JZXqAJ5o4D4
+        title: "Goalz Tracker"
+        duration: "1:01"
+      - id: 7V0294TUhck
+        title: "HangOut"
+        duration: "1:13"
+      - id: 4N9e5bciStY
+        title: "Critique"
+        duration: "0:59"
+      - id: 2HUFm_8vIH8
+        title: "Fitness App"
+        duration: "1:17"
+      - id: VYB55QNqJa0
+        title: "MobiSocial'17: OurList"
+        duration: "1:01"
+      - id: iovh9u82sBU
+        title: "MobiSocial'17: KetTugether"
+        duration: "1:01"
+      - id: yAiEat_mT5A
+        title: "MobiSocial'17: Sandop"
+        duration: "0:58"
+      - id: NMvT_1TH9wc
+        title: "MobiSocial'17: MiniTasker"
+        duration: "1:05"
+      - id: kWc_ke_8lAY
+        title: "MobiSocial'17: LearnTogether"
+        duration: "1:00"
+      - id: ZdnWuh4F9-M
+        title: "MobiSocial'17: Kummi"
+        duration: "1:00"
+      - id: ByIVGb7awXo
+        title: "MobiSocial'17: ChoreApp"
+        duration: "0:59"
+      - id: tENAi4O450w
+        title: "MobiSocial'17: LocMe"
+        duration: "0:57"
+      - id: ey6uSrOTJPo
+        title: "MobiSocial'17: Hootin"
+        duration: "0:58"
+      - id: BVVOOLCjvd4
+        title: "MobiSocial'17: Routify"
+        duration: "1:07"
+      - id: WHtbxk_qLWI
+        title: "MobiSocial'17: MedCheck"
+        duration: "1:12"
+      - id: c0aJUw7D31U
+        title: "MobiSocial'17: Feat of speed"
+        duration: "1:07"
+      - id: 934sZ2M4v6U
+        title: "MobiSocial'17: What's hAPPening"
+        duration: "1:01"
+      - id: xqwNkPg87Eo
+        title: "MobiSocial'17: SomeBro"
+        duration: "0:59"
+      - id: HPcG3XnE1ic
+        title: "MobiSocial'17: Drink up"
+        duration: "0:44"
+      - id: DUg573Oz9Cs
+        title: "MobiSocial'16: Family Connect"
+        duration: "1:02"
+      - id: eyTqUsQqfMU
+        title: "MobiSocial'16: Family"
+        duration: "1:39"
+      - id: GGhxRsblHY8
+        title: "MobiSocial'16: FastTravel"
+        duration: "1:47"
+      - id: AOjTBJh-b9A
+        title: "MobiSocial'16: Shop it Baby"
+        duration: "1:13"
+      - id: ImhqtdEa3h0
+        title: "MobiSocial'16: Plans Manager"
+        duration: "1:29"
+      - id: 2bdzmxIgJcc
+        title: "MobiSocial'16: Synced Grocery List"
+        duration: "1:11"
+      - id: xzWKNGBCyFc
+        title: "MobiSocial'16: FamilyShoppingCart"
+        duration: "1:18"
+      - id: xQbIWAMXMsE
+        title: "MobiSocial'16: I Know What You Did After Supper"
+        duration: "1:15"
+      - id: rU4xNeS_hcM
+        title: "MobiSocial'16: TaskLists"
+        duration: "1:01"
+      - id: rrbZnxrgjvg
+        title: "MobiSocial'16: Family"
+        duration: "1:40"
+      - id: dK3_o8uPkac
+        title: "MobiSocial'16: Famazing"
+        duration: "1:05"
+      - id: XvZnObtV_zI
+        title: "MobiSocial'16: Familink"
+        duration: "1:50"
+      - id: fMxJ0VKGXPM
+        title: "MobiSocial'16: Broommate"
+        duration: "1:14"
+      - id: _um3nhOenNA
+        title: "MobiSocial'16: Together"
+        duration: "0:53"
+      - id: 5hJSlwdIzxQ
+        title: "MobiSocial'16: Smart Kitchen"
+        duration: "1:03"
+      - id: i2MMOezd9Dg
+        title: "MobiSocial'16: MyPlace"
+        duration: "0:35"
+      - id: dPw_J6S6lGw
+        title: "MobiSocial'16: FamilyStalker"
+        duration: "1:01"
+  - id: fun
+    title: "Miscellaneous"
+    videos:
+      - id: GRoWnXrTnJI
+        title: "Center for Ubiquitous Computing Seniors Xmas 2016 act"
+        duration: "2:37"
+      - id: Y7PgcAslrjw
+        title: "Center for Ubiquitous Computing (Seniors/Professors Xmas Act 2017 - Puppeteers)"
+        duration: "4:17"

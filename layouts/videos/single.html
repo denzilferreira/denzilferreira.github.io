@@ -1,0 +1,132 @@
+{{- define "main" }}
+{{- $videos := hugo.Data.videos -}}
+<article class="videos-page">
+    <header class="videos-header">
+        <h1>Videos</h1>
+        <p class="videos-intro">Recorded lectures, lab walkthroughs and project demos from my Mobile Computing
+            and MobiSocial courses at the University of Oulu, plus short demos of research systems like AWARE,
+            Securacy and STOP. All of them live on
+            <a href="{{ $videos.channel }}" target="_blank" rel="noopener noreferrer me">my YouTube channel</a>.</p>
+    </header>
+
+    {{- range $s := $videos.sections }}
+    <section class="videos-section" id="{{ $s.id }}">
+        <h2>{{ $s.title }}</h2>
+        {{- with $s.description }}<p class="videos-desc">{{ . }}</p>{{ end }}
+        <div class="video-grid">
+            {{- range $s.videos }}
+            <a class="video-card" href="https://www.youtube.com/watch?v={{ .id }}" target="_blank" rel="noopener"
+                title="{{ .title }}">
+                <span class="video-thumb">
+                    <img src="https://i.ytimg.com/vi/{{ .id }}/hqdefault.jpg" alt="{{ .title }}" loading="lazy"
+                        width="480" height="360">
+                    <span class="video-play" aria-hidden="true"></span>
+                    {{- with .duration }}<span class="video-len">{{ . }}</span>{{ end }}
+                </span>
+                <span class="video-title">{{ .title }}</span>
+            </a>
+            {{- end }}
+        </div>
+    </section>
+    {{- end }}
+</article>
+
+<style>
+    .videos-page {
+        max-width: 960px;
+        margin: 0 auto;
+    }
+    .videos-header h1 {
+        margin-bottom: 4px;
+    }
+    .videos-intro {
+        color: var(--secondary);
+    }
+    .videos-section {
+        margin-top: 32px;
+    }
+    .videos-section > h2 {
+        font-size: 22px;
+        border-bottom: 2px solid var(--border);
+        padding-bottom: 6px;
+        margin-bottom: 6px;
+    }
+    .videos-desc {
+        color: var(--secondary);
+        font-size: 14px;
+        margin-top: 0;
+    }
+    .video-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 18px;
+        margin-top: 14px;
+    }
+    .video-card {
+        text-decoration: none;
+        color: inherit;
+        display: flex;
+        flex-direction: column;
+    }
+    .video-thumb {
+        position: relative;
+        display: block;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        background: var(--code-bg);
+    }
+    .video-thumb img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+    .video-play {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 42px;
+        height: 30px;
+        border-radius: 7px;
+        background: rgba(0, 0, 0, 0.55);
+    }
+    .video-play::after {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: 16px;
+        border-style: solid;
+        border-width: 7px 0 7px 12px;
+        border-color: transparent transparent transparent #fff;
+    }
+    .video-card:hover .video-play {
+        background: #f00;
+    }
+    .video-len {
+        position: absolute;
+        right: 5px;
+        bottom: 5px;
+        background: rgba(0, 0, 0, 0.8);
+        color: #fff;
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-size: 12px;
+    }
+    .video-title {
+        margin-top: 6px;
+        font-size: 14px;
+        line-height: 1.35;
+    }
+    .video-card:hover .video-title {
+        color: var(--primary);
+        text-decoration: underline;
+    }
+    @media (max-width: 600px) {
+        .video-grid {
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 12px;
+        }
+    }
+</style>
+{{- end }}
