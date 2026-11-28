@@ -70,6 +70,17 @@
     .mastodon-reply {
         font-style: italic;
     }
+    .mastodon-quote {
+        margin: 0 0 8px;
+        padding: 4px 0 4px 10px;
+        border-left: 3px solid var(--border);
+        font-size: 13px;
+        color: var(--secondary);
+    }
+    .mastodon-quote-author {
+        font-weight: 600;
+        color: var(--primary);
+    }
 </style>
 <script>
     (function () {
@@ -110,10 +121,16 @@
             .then(function (statuses) {
                 var items = statuses.filter(function (s) { return !s.reblog; }).slice(0, count);
                 if (!items.length) return;
+                var parentFetches = [];
                 items.forEach(function (s) {
                     var li = document.createElement("li");
                     var text = plainText(s.content);
                     if (text.length > 280) text = text.slice(0, 280).trimEnd() + "…";
+                    var quote = "";
+                    if (s.in_reply_to_id) {
+                        // quoted parent post is filled in below via the statuses API
+                        quote = '<blockquote class="mastodon-quote" data-parent="' + s.in_reply_to_id + '"></blockquote>';
+                    }
                     var media = (s.media_attachments || []).map(function (m) {
                         var src = m.preview_url || (m.meta && m.meta.original && m.meta.original.url);
                         if (!src) return "";
@@ -126,6 +143,7 @@
                         '<span class="mastodon-date">' + fmtDate(s.created_at) +
                         (s.in_reply_to_id ? ' · <span class="mastodon-reply">reply</span>' : "") +
                         "</span>" +
+                        quote +
                         '<div class="mastodon-text">' + esc(text) + "</div>" +
                         (media ? '<div class="mastodon-media-row">' + media + "</div>" : "") +
                         '<span class="mastodon-view">View on Mastodon &nearr;</span>' +
@@ -134,6 +152,19 @@
                     list.appendChild(li);
                 });
                 section.hidden = false;
+                // fill in the quoted posts being replied to, in parallel
+                list.querySelectorAll("blockquote.mastodon-quote").forEach(function (bq) {
+                    fetch(instance + "/api/v1/statuses/" + bq.dataset.parent)
+                        .then(function (r) { if (!r.ok) throw new Error("parent failed"); return r.json(); })
+                        .then(function (parent) {
+                            var ptext = plainText(parent.content);
+                            if (ptext.length > 160) ptext = ptext.slice(0, 160).trimEnd() + "…";
+                            bq.innerHTML =
+                                '<span class="mastodon-quote-author">@' + esc(parent.account.acct) + "</span>" +
+                                "<div>" + esc(ptext) + "</div>";
+                        })
+                        .catch(function () { bq.remove(); });
+                });
             })
             .catch(function () { /* feed unavailable: keep section hidden */ });
     })();
