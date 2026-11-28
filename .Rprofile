@@ -19,5 +19,5 @@ options(
   blogdown.method = 'html'
 )
 
-# fix Hugo version
-options(blogdown.hugo.version = "0.81.0")
+# fix Hugo version (must match netlify.toml HUGO_VERSION)
+options(blogdown.hugo.version = "0.165.0")

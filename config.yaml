@@ -1,47 +1,82 @@
 baseURL: https://denzilferreira.com
-languageCode: en
+locale: en
 DefaultContentLanguage: en
 title: Denzil Ferreira - Digital Journal & Notebook
-theme: anatole
-summarylength: 10
+theme: PaperMod
+summaryLength: 10
 enableEmoji: true
 enableRobotsTXT: true
-pygmentsUseClasses: true
-pygmentsCodeFences: true
-pygmentsCodefencesGuessSyntax: true
+
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
+  highlight:
+    codeFences: true
+    guessSyntax: true
+    noClasses: false
+    tabWidth: 4
+
 params:
-  author: Denzil Ferreira
-  customCss: []
-  customJs: []
+  label:
+    text: Denzil Ferreira
   description: Computer & Data Scientist, Software Engineer
-  doNotLoadAnimations: no
-  favicon: favicons/
-  images: images/site-feature-image.png
-  keywords: 'data scientist, software engineer, computer science, oulu, finland'
-  mainSections: post
-  math:
-    enable: true
-    use: katex
-  profilePicture: images/profile.jpg
-  simpleAnalytics: {}
+  keywords:
+    - data scientist
+    - software engineer
+    - computer science
+    - oulu
+    - finland
+  author: Denzil Ferreira
+  mainSections:
+    - post
+  defaultTheme: light
+  disableThemeSwitcher: false
+  showReadingTime: true
+  showShareButtons: false
+  showPostNavLinks: true
+  showBreadCrumbs: true
+  showCodeCopyButtons: true
+  math: true
+  images:
+    - images/site-feature-image.png
+  favicon: /favicons/favicon.ico
+  mastodon:
+    instance: https://techhub.social
+    user: denzilferreira
+    count: 10
+  profileMode:
+    enabled: true
+    title: Denzil Ferreira
+    imageUrl: /images/profile.jpg
+    imageTitle: Denzil Ferreira
+    imageWidth: 120
+    imageHeight: 120
+    buttons:
+      - name: Journal
+        url: /post/
+      - name: Archives
+        url: /archives/
   socialIcons:
-    - icon: fa fa-linkedin
-      title: LinkedIn
+    - title: LinkedIn
       url: https://www.linkedin.com/in/denzilferreira
-    - icon: fa fa-github
-      title: GitHub
+      name: linkedin
+    - title: GitHub
       url: https://github.com/denzilferreira
-    - icon: fa fa-twitter
-      title: Twitter
+      name: github
+    - title: Twitter
       url: https://twitter.com/denzilferreira
-    - icon: fa fa-book
-      title: Scholar
+      name: twitter
+    - title: Scholar
       url: https://scholar.google.fi/citations?user=d4rhcDAAAAAJ
-    - icon: fa fa-envelope
-      title: e-mail
+      name: googlescholar
+    - title: Mastodon
+      url: https://techhub.social/@denzilferreira
+      name: mastodon
+    - title: e-mail
       url: mailto:ferreiradenzil@gmail.com
-  title: Denzil Ferreira
-  disableThemeSwitcher: true
+      name: email
+
 menu:
   main:
     - identifier: home
@@ -52,3 +87,13 @@ menu:
       name: Journal
       url: /post/
       weight: 200
+    - identifier: archives
+      name: Archives
+      url: /archives/
+      weight: 300
+
+outputs:
+  home:
+    - HTML
+    - RSS
+    - JSON

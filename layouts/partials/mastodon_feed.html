@@ -1,0 +1,141 @@
+{{- with site.Params.mastodon -}}
+<section class="mastodon-feed" id="mastodon-feed" hidden>
+    <h2 class="mastodon-feed-title">
+        <a href="{{ .instance }}/@{{ .user }}" rel="me noopener noreferrer" target="_blank">Latest on Mastodon</a>
+    </h2>
+    <ul></ul>
+</section>
+<style>
+    .mastodon-feed {
+        display: block;
+        width: 100%;
+        max-width: 720px;
+        margin: 24px auto 0;
+        padding: 0 var(--gap) var(--gap);
+        text-align: left;
+    }
+    .mastodon-feed[hidden] {
+        display: none;
+    }
+    .mastodon-feed-title {
+        font-size: 18px;
+        margin-bottom: var(--gap);
+    }
+    .mastodon-feed ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .mastodon-feed li {
+        background: var(--entry);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        position: relative;
+    }
+    .mastodon-feed li a.mastodon-permalink {
+        position: absolute;
+        inset: 0;
+    }
+    .mastodon-date {
+        display: block;
+        font-size: 13px;
+        color: var(--secondary);
+        margin-bottom: 4px;
+    }
+    .mastodon-text {
+        font-size: 15px;
+        color: var(--primary);
+        overflow-wrap: anywhere;
+    }
+    .mastodon-media-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+    }
+    .mastodon-thumb {
+        max-height: 140px;
+        max-width: 100%;
+        border-radius: calc(var(--radius) / 2);
+        object-fit: cover;
+    }
+    .mastodon-view {
+        display: inline-block;
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--secondary);
+    }
+    .mastodon-reply {
+        font-style: italic;
+    }
+</style>
+<script>
+    (function () {
+        var instance = {{ .instance }};
+        var user = {{ .user }};
+        var count = {{ .count | default 5 }};
+        var section = document.getElementById("mastodon-feed");
+        var list = section.querySelector("ul");
+
+        function esc(s) {
+            var d = document.createElement("div");
+            d.textContent = s;
+            return d.innerHTML;
+        }
+
+        function plainText(html) {
+            var d = document.createElement("div");
+            d.innerHTML = html;
+            d.querySelectorAll("a[href]").forEach(function (a) {
+                // keep hashtag mentions readable, drop tracking URLs, separate adjacent links
+                a.replaceWith(document.createTextNode(a.textContent + " "));
+            });
+            return d.textContent.trim().replace(/\s+/g, " ");
+        }
+
+        function fmtDate(iso) {
+            var d = new Date(iso);
+            return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+        }
+
+        fetch(instance + "/api/v1/accounts/lookup?acct=" + encodeURIComponent(user))
+            .then(function (r) { if (!r.ok) throw new Error("lookup failed"); return r.json(); })
+            .then(function (acct) {
+                return fetch(instance + "/api/v1/accounts/" + acct.id +
+                    "/statuses?limit=" + count + "&exclude_reblogs=true");
+            })
+            .then(function (r) { if (!r.ok) throw new Error("statuses failed"); return r.json(); })
+            .then(function (statuses) {
+                var items = statuses.filter(function (s) { return !s.reblog; }).slice(0, count);
+                if (!items.length) return;
+                items.forEach(function (s) {
+                    var li = document.createElement("li");
+                    var text = plainText(s.content);
+                    if (text.length > 280) text = text.slice(0, 280).trimEnd() + "…";
+                    var media = (s.media_attachments || []).map(function (m) {
+                        var src = m.preview_url || (m.meta && m.meta.original && m.meta.original.url);
+                        if (!src) return "";
+                        var label = m.description || (m.type === "video" || m.type === "gifv" ? "video" : "image");
+                        return '<img class="mastodon-thumb" src="' + src + '" alt="' + esc(label) +
+                            '" title="' + esc(label) + '" loading="lazy">';
+                    }).join("");
+                    var url = s.url || instance;
+                    li.innerHTML =
+                        '<span class="mastodon-date">' + fmtDate(s.created_at) +
+                        (s.in_reply_to_id ? ' · <span class="mastodon-reply">reply</span>' : "") +
+                        "</span>" +
+                        '<div class="mastodon-text">' + esc(text) + "</div>" +
+                        (media ? '<div class="mastodon-media-row">' + media + "</div>" : "") +
+                        '<span class="mastodon-view">View on Mastodon &nearr;</span>' +
+                        '<a class="mastodon-permalink" href="' + url +
+                        '" target="_blank" rel="noopener noreferrer" aria-label="View post on Mastodon"></a>';
+                    list.appendChild(li);
+                });
+                section.hidden = false;
+            })
+            .catch(function () { /* feed unavailable: keep section hidden */ });
+    })();
+</script>
+{{- end -}}
