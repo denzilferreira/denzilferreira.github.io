@@ -1,6 +1,6 @@
 ---
 title: Learning Swift
-author: Denzil ferreira
+author: Denzil Ferreira
 date: '2021-05-22'
 slug: []
 categories:
