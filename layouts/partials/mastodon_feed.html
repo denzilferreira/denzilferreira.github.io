@@ -1,85 +1,205 @@
 {{- with site.Params.mastodon -}}
-<section class="mastodon-feed" id="mastodon-feed" hidden>
-    <h2 class="mastodon-feed-title">
-        <a href="{{ .instance }}/@{{ .user }}" rel="me noopener noreferrer" target="_blank">Latest on Mastodon</a>
-    </h2>
-    <ul></ul>
+<section class="mastodon-paper" id="mastodon-paper">
+    <div class="mp-col">
+        <header class="mp-masthead">
+            <div class="mp-masthead-text">
+                <h2 class="mp-title">
+                    <a href="{{ .instance }}/@{{ .user }}" rel="me noopener noreferrer" target="_blank">Denzil Ferreira</a>
+                </h2>
+                <span class="mp-handle">@{{ .user }}@{{ replace .instance "https://" "" }}</span>
+            </div>
+        </header>
+        <ul id="mastodon-latest" aria-label="Latest Mastodon posts"></ul>
+    </div>
+    <div class="mp-col">
+        <header class="mp-masthead">
+            <div class="mp-masthead-text">
+                <h2 class="mp-title">
+                    <a href="{{ .instance }}/tags/{{ .hashtag | default "news" }}" rel="noopener noreferrer" target="_blank">#{{ .hashtag | default "news" }}</a>
+                </h2>
+                <span class="mp-handle">The wire &mdash; latest from #{{ .hashtag | default "news" }} on Mastodon</span>
+            </div>
+        </header>
+        <ul id="mastodon-news" aria-label="Latest news posts on Mastodon"></ul>
+    </div>
 </section>
 <style>
-    .mastodon-feed {
-        display: block;
+    .mastodon-paper {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
         width: 100%;
-        max-width: 720px;
-        margin: 24px auto 0;
+        max-width: 960px;
+        margin: 32px auto 0;
         padding: 0 var(--gap) var(--gap);
         text-align: left;
+        font-family: Georgia, "Iowan Old Style", "Times New Roman", Times, serif;
+        border-top: 4px double var(--primary);
     }
-    .mastodon-feed[hidden] {
-        display: none;
+    .mp-col {
+        min-width: 0;
+        padding: 14px 22px 0;
     }
-    .mastodon-feed-title {
-        font-size: 18px;
-        margin-bottom: var(--gap);
+    .mp-col + .mp-col {
+        border-left: 1px solid var(--border);
     }
-    .mastodon-feed ul {
-        list-style: none;
-        padding: 0;
+    @media (max-width: 768px) {
+        .mastodon-paper {
+            grid-template-columns: 1fr;
+        }
+        .mp-col {
+            padding: 14px 4px 0;
+        }
+        .mp-col + .mp-col {
+            border-left: none;
+            border-top: 1px solid var(--border);
+            margin-top: 18px;
+            padding-top: 22px;
+        }
+    }
+    .mp-masthead {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+    }
+    .mp-title {
+        font-size: 22px;
+        font-weight: 700;
         margin: 0;
+        line-height: 1.15;
     }
-    .mastodon-feed li {
-        background: var(--entry);
-        border-radius: var(--radius);
-        padding: 12px 16px;
-        margin-bottom: 12px;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    .mp-title a {
+        color: var(--primary);
+        text-decoration: none;
+    }
+    .mp-title a:hover {
+        text-decoration: underline;
+    }
+    .mp-handle {
+        display: block;
+        font-family: var(--font);
+        font-size: 12px;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        color: var(--secondary);
+        margin-top: 3px;
+    }
+    .mp-col ul {
+        list-style: none;
+        padding: 0 2px;
+        margin: 0;
+        max-height: 560px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+    .mp-col li {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--border);
         position: relative;
     }
-    .mastodon-feed li a.mastodon-permalink {
+    .mp-col li:last-child {
+        border-bottom: none;
+    }
+    .mp-col li a.mp-permalink {
         position: absolute;
         inset: 0;
     }
-    .mastodon-date {
-        display: block;
-        font-size: 13px;
+    .mp-meta {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-family: var(--font);
+        font-size: 11.5px;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
         color: var(--secondary);
-        margin-bottom: 4px;
+        margin-bottom: 7px;
     }
-    .mastodon-text {
-        font-size: 15px;
+    .mp-meta img {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+    .mp-meta .mp-author {
+        color: var(--primary);
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .mp-text {
+        font-size: 15.5px;
+        line-height: 1.5;
         color: var(--primary);
         overflow-wrap: anywhere;
     }
-    .mastodon-media-row {
+    .mp-tags {
+        margin-top: 7px;
+        font-family: var(--font);
+        font-size: 12px;
+    }
+    .mp-tags a {
+        position: relative;
+        z-index: 1;
+        color: var(--secondary);
+        text-decoration: none;
+        margin-right: 8px;
+    }
+    .mp-tags a:hover {
+        color: var(--primary);
+        text-decoration: underline;
+    }
+    .mp-media-row {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        margin-top: 8px;
+        margin-top: 9px;
     }
-    .mastodon-thumb {
+    .mp-thumb {
         max-height: 140px;
         max-width: 100%;
         border-radius: calc(var(--radius) / 2);
         object-fit: cover;
     }
-    .mastodon-view {
+    .mp-view {
         display: inline-block;
         margin-top: 8px;
-        font-size: 13px;
+        font-family: var(--font);
+        font-size: 12px;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
         color: var(--secondary);
     }
-    .mastodon-reply {
+    .mp-reply {
         font-style: italic;
     }
-    .mastodon-quote {
+    .mp-quote {
         margin: 0 0 8px;
-        padding: 4px 0 4px 10px;
+        padding: 2px 0 2px 12px;
         border-left: 3px solid var(--border);
-        font-size: 13px;
+        font-size: 13.5px;
         color: var(--secondary);
     }
-    .mastodon-quote-author {
+    .mp-quote-author {
+        font-family: var(--font);
         font-weight: 600;
         color: var(--primary);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .mp-quote-avatar {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+    .mp-error {
+        font-family: var(--font);
+        font-size: 13px;
+        color: var(--secondary);
     }
 </style>
 <script>
@@ -87,8 +207,8 @@
         var instance = {{ .instance }};
         var user = {{ .user }};
         var count = {{ .count | default 5 }};
-        var section = document.getElementById("mastodon-feed");
-        var list = section.querySelector("ul");
+        var hashtag = {{ .hashtag | default "news" }};
+        var newsCount = {{ .newsCount | default 10 }};
 
         function esc(s) {
             var d = document.createElement("div");
@@ -111,6 +231,76 @@
             return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
         }
 
+        function feedError(list, label) {
+            list.innerHTML = '<li class="mp-error">' + label +
+                ' &mdash; <a href="' + instance + '/@' + user + '" target="_blank" rel="noopener noreferrer">view on Mastodon</a>.</li>';
+        }
+
+        function renderStatuses(list, statuses, opts) {
+            statuses.forEach(function (s) {
+                var li = document.createElement("li");
+                var text = plainText(s.content);
+                if (text.length > opts.maxChars) text = text.slice(0, opts.maxChars).trimEnd() + "…";
+                var quote = "";
+                if (s.in_reply_to_id) {
+                    // quoted parent post is filled in below via the statuses API
+                    quote = '<blockquote class="mp-quote" data-parent="' + s.in_reply_to_id + '"></blockquote>';
+                }
+                var media = (s.media_attachments || []).map(function (m) {
+                    var src = m.preview_url || (m.meta && m.meta.original && m.meta.original.url);
+                    if (!src) return "";
+                    var label = m.description || (m.type === "video" || m.type === "gifv" ? "video" : "image");
+                    return '<img class="mp-thumb" src="' + src + '" alt="' + esc(label) +
+                        '" title="' + esc(label) + '" loading="lazy">';
+                }).join("");
+                var tags = (s.tags || []).slice(0, 5).map(function (t) {
+                    return '<a href="' + (t.url || instance + "/tags/" + t.name) +
+                        '" target="_blank" rel="noopener noreferrer">#' + esc(t.name) + "</a>";
+                }).join("");
+                var acct = s.account || {};
+                var meta = '<div class="mp-meta">' +
+                    (opts.showAuthor && acct.avatar
+                        ? '<img src="' + acct.avatar + '" alt="" loading="lazy">'
+                        : "") +
+                    (opts.showAuthor && (acct.display_name || acct.acct)
+                        ? '<span class="mp-author">' + esc(acct.display_name || acct.acct) + "</span>"
+                        : "") +
+                    "<span>" + fmtDate(s.created_at) +
+                    (s.in_reply_to_id ? ' &middot; <span class="mp-reply">reply</span>' : "") +
+                    "</span></div>";
+                var url = s.url || instance;
+                li.innerHTML =
+                    meta +
+                    quote +
+                    '<div class="mp-text">' + esc(text) + "</div>" +
+                    (media ? '<div class="mp-media-row">' + media + "</div>" : "") +
+                    (tags ? '<div class="mp-tags">' + tags + "</div>" : "") +
+                    '<span class="mp-view">Read on Mastodon &nearr;</span>' +
+                    '<a class="mp-permalink" href="' + url +
+                    '" target="_blank" rel="noopener noreferrer" aria-label="View post on Mastodon"></a>';
+                list.appendChild(li);
+            });
+            // fill in the quoted posts being replied to, in parallel
+            list.querySelectorAll("blockquote.mp-quote").forEach(function (bq) {
+                fetch(instance + "/api/v1/statuses/" + bq.dataset.parent)
+                    .then(function (r) { if (!r.ok) throw new Error("parent failed"); return r.json(); })
+                    .then(function (parent) {
+                        var ptext = plainText(parent.content);
+                        if (ptext.length > 160) ptext = ptext.slice(0, 160).trimEnd() + "…";
+                        bq.innerHTML =
+                            '<span class="mp-quote-author">' +
+                            (parent.account.avatar
+                                ? '<img class="mp-quote-avatar" src="' + parent.account.avatar + '" alt="" loading="lazy">'
+                                : "") +
+                            "@" + esc(parent.account.acct) + "</span>" +
+                            "<div>" + esc(ptext) + "</div>";
+                    })
+                    .catch(function () { bq.remove(); });
+            });
+        }
+
+        // left column: my latest posts
+        var latestList = document.getElementById("mastodon-latest");
         fetch(instance + "/api/v1/accounts/lookup?acct=" + encodeURIComponent(user))
             .then(function (r) { if (!r.ok) throw new Error("lookup failed"); return r.json(); })
             .then(function (acct) {
@@ -121,52 +311,24 @@
             .then(function (statuses) {
                 var items = statuses.filter(function (s) { return !s.reblog; }).slice(0, count);
                 if (!items.length) return;
-                var parentFetches = [];
-                items.forEach(function (s) {
-                    var li = document.createElement("li");
-                    var text = plainText(s.content);
-                    if (text.length > 280) text = text.slice(0, 280).trimEnd() + "…";
-                    var quote = "";
-                    if (s.in_reply_to_id) {
-                        // quoted parent post is filled in below via the statuses API
-                        quote = '<blockquote class="mastodon-quote" data-parent="' + s.in_reply_to_id + '"></blockquote>';
-                    }
-                    var media = (s.media_attachments || []).map(function (m) {
-                        var src = m.preview_url || (m.meta && m.meta.original && m.meta.original.url);
-                        if (!src) return "";
-                        var label = m.description || (m.type === "video" || m.type === "gifv" ? "video" : "image");
-                        return '<img class="mastodon-thumb" src="' + src + '" alt="' + esc(label) +
-                            '" title="' + esc(label) + '" loading="lazy">';
-                    }).join("");
-                    var url = s.url || instance;
-                    li.innerHTML =
-                        '<span class="mastodon-date">' + fmtDate(s.created_at) +
-                        (s.in_reply_to_id ? ' · <span class="mastodon-reply">reply</span>' : "") +
-                        "</span>" +
-                        quote +
-                        '<div class="mastodon-text">' + esc(text) + "</div>" +
-                        (media ? '<div class="mastodon-media-row">' + media + "</div>" : "") +
-                        '<span class="mastodon-view">View on Mastodon &nearr;</span>' +
-                        '<a class="mastodon-permalink" href="' + url +
-                        '" target="_blank" rel="noopener noreferrer" aria-label="View post on Mastodon"></a>';
-                    list.appendChild(li);
-                });
-                section.hidden = false;
-                // fill in the quoted posts being replied to, in parallel
-                list.querySelectorAll("blockquote.mastodon-quote").forEach(function (bq) {
-                    fetch(instance + "/api/v1/statuses/" + bq.dataset.parent)
-                        .then(function (r) { if (!r.ok) throw new Error("parent failed"); return r.json(); })
-                        .then(function (parent) {
-                            var ptext = plainText(parent.content);
-                            if (ptext.length > 160) ptext = ptext.slice(0, 160).trimEnd() + "…";
-                            bq.innerHTML =
-                                '<span class="mastodon-quote-author">@' + esc(parent.account.acct) + "</span>" +
-                                "<div>" + esc(ptext) + "</div>";
-                        })
-                        .catch(function () { bq.remove(); });
-                });
+                renderStatuses(latestList, items, { maxChars: 280, showAuthor: true });
             })
-            .catch(function () { /* feed unavailable: keep section hidden */ });
+            .catch(function () { feedError(latestList, "Could not load the latest posts"); });
+
+        // right column: the public #news hashtag timeline
+        var newsList = document.getElementById("mastodon-news");
+        fetch(instance + "/api/v1/timelines/tag/" + encodeURIComponent(hashtag) +
+            "?limit=" + newsCount)
+            .then(function (r) { if (!r.ok) throw new Error("tag timeline failed"); return r.json(); })
+            .then(function (statuses) {
+                var items = statuses.filter(function (s) { return !s.reblog; }).slice(0, newsCount);
+                if (!items.length) return;
+                renderStatuses(newsList, items, { maxChars: 200, showAuthor: true });
+            })
+            .catch(function () {
+                feedError(newsList, 'Could not load #<a href="' + instance + '/tags/' + hashtag +
+                    '" target="_blank" rel="noopener noreferrer">' + hashtag + "</a>");
+            });
     })();
 </script>
 {{- end -}}

@@ -1,20 +1,18 @@
-/* home page: profile items relocated to a footer block below the feed */
-.home-profile-footer {
-    margin-top: 48px;
-    padding-top: 36px;
-    border-top: 1px solid var(--border);
+/* site header: Mastodon profile picture next to the logo text */
+#site-avatar {
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 9px;
+    vertical-align: middle;
 }
 
-.home-profile-footer .profile_inner>img {
-    width: 84px;
-    height: 84px;
+/* site footer: social icons row (moved here from the home profile block) */
+.footer .social-icons {
+    justify-content: center;
+    margin-bottom: 12px;
 }
 
-.home-profile-footer .profile_inner h1 {
-    font-size: 24px;
-    margin: 10px 0 2px;
-}
-
-.home-profile-footer .profile_inner .buttons {
-    margin: 14px 0 0;
+.footer .social-icons a svg {
+    height: 18px;
+    width: 18px;
 }

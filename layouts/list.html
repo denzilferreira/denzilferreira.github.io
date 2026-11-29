@@ -1,12 +1,9 @@
 {{- define "main" }}
 
 {{- if (and site.Params.profileMode.enabled .IsHome) }}
-{{- /* home: globe hero, Mastodon feed, profile items at the bottom */}}
+{{- /* home: globe hero, then the Mastodon newspaper feeds (profile + social icons live in the footer) */}}
 {{- partial "world_weather.html" . }}
 {{- partial "mastodon_feed.html" . }}
-<div class="home-profile-footer">
-    {{- partial "index_profile.html" . }}
-</div>
 {{- else }} {{/* if not profileMode */}}
 
 {{- if not .IsHome | and .Title }}

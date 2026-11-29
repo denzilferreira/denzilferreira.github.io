@@ -49,7 +49,9 @@ params:
   mastodon:
     instance: https://techhub.social
     user: denzilferreira
-    count: 10
+    count: 5
+    hashtag: news
+    newsCount: 10
   openalex: A5046354027
   profileMode:
     enabled: true
