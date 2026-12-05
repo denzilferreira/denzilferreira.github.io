@@ -6,6 +6,19 @@ theme: PaperMod
 summaryLength: 10
 enableEmoji: true
 enableRobotsTXT: true
+# git history feeds accurate <lastmod> dates in sitemap.xml (Netlify needs a
+# deep enough clone — see GIT_DEPTH in netlify.toml)
+enableGitInfo: true
+
+# No posts yet, so the tag/category archive pages are empty — keep them out of
+# the sitemap (and the site). Re-enable by removing this when posts arrive.
+disableKinds:
+  - taxonomy
+  - term
+
+sitemap:
+  changefreq: weekly
+  priority: 0.8
 
 markup:
   goldmark:

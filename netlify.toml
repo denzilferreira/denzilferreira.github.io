@@ -3,6 +3,8 @@ command = "hugo"
 publish = "public"
 [build.environment]
 HUGO_VERSION = "0.165.0"
+# full history so enableGitInfo produces correct sitemap lastmod dates
+GIT_DEPTH = "1000"
 
 [context]
 [context.branch-deploy]
