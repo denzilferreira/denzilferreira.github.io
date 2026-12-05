@@ -39,7 +39,7 @@ params:
   showCodeCopyButtons: true
   math: true
   images:
-    - images/site-feature-image.png
+    - /images/profile.jpg
   favicon: /favicons/favicon.ico
   location:
     name: Oulu, Finland
@@ -53,11 +53,7 @@ params:
   openalex: A5046354027
   profileMode:
     enabled: true
-    title: Denzil Ferreira
     imageUrl: /images/profile.jpg
-    imageTitle: Denzil Ferreira
-    imageWidth: 120
-    imageHeight: 120
   socialIcons:
     - title: LinkedIn
       url: https://www.linkedin.com/in/denzilferreira

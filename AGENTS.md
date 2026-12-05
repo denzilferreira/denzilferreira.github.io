@@ -12,7 +12,7 @@ Personal blog (denzilferreira.com) — **plain Hugo** (no blogdown/R needed), th
 ## Build & preview
 
 - `hugo` to build, `hugo server --port 1313` to preview (auto-reload).
-- Hugo must be **≥ 0.128** (extended build recommended); local and Netlify are pinned to the same version: Fedora's `hugo` package in `/usr/bin/hugo`, `HUGO_VERSION` in `netlify.toml`, `blogdown.hugo.version` in `.Rprofile`. Bump all together.
+- Hugo must be **≥ 0.128** (extended build recommended); local and Netlify are pinned to the same version: Fedora's `hugo` package in `/usr/bin/hugo` and `HUGO_VERSION` in `netlify.toml`. Bump both together.
 - The old blogdown/anatole setup (Hugo 0.81) is gone as of the 2026-11 theme migration; R is not required.
 
 ## Gotchas

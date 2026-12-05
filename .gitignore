@@ -1,7 +1,4 @@
-.Rproj.user
-.Rhistory
-.RData
-.Ruserdata
 public
+.ruff_cache
 .DS_Store
 .hugo_build.lock
