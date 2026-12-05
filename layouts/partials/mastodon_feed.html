@@ -11,22 +11,11 @@
         </header>
         <ul id="mastodon-latest" aria-label="Latest Mastodon posts"></ul>
     </div>
-    <div class="mp-col">
-        <header class="mp-masthead">
-            <div class="mp-masthead-text">
-                <h2 class="mp-title">
-                    <a href="{{ .instance }}/tags/{{ .hashtag | default "news" }}" rel="noopener noreferrer" target="_blank">#{{ .hashtag | default "news" }}</a>
-                </h2>
-                <span class="mp-handle">The wire &mdash; latest from #{{ .hashtag | default "news" }} on Mastodon</span>
-            </div>
-        </header>
-        <ul id="mastodon-news" aria-label="Latest news posts on Mastodon"></ul>
-    </div>
 </section>
 <style>
     .mastodon-paper {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 1fr;
         width: 100%;
         max-width: 960px;
         margin: 32px auto 0;
@@ -37,24 +26,7 @@
     }
     .mp-col {
         min-width: 0;
-        padding: 14px 22px 0;
-    }
-    .mp-col + .mp-col {
-        border-left: 1px solid var(--border);
-    }
-    @media (max-width: 768px) {
-        .mastodon-paper {
-            grid-template-columns: 1fr;
-        }
-        .mp-col {
-            padding: 14px 4px 0;
-        }
-        .mp-col + .mp-col {
-            border-left: none;
-            border-top: 1px solid var(--border);
-            margin-top: 18px;
-            padding-top: 22px;
-        }
+        padding: 14px 4px 0;
     }
     .mp-masthead {
         display: flex;
@@ -207,8 +179,6 @@
         var instance = {{ .instance }};
         var user = {{ .user }};
         var count = {{ .count | default 5 }};
-        var hashtag = {{ .hashtag | default "news" }};
-        var newsCount = {{ .newsCount | default 10 }};
 
         function esc(s) {
             var d = document.createElement("div");
@@ -299,7 +269,7 @@
             });
         }
 
-        // left column: my latest posts
+        // my latest posts
         var latestList = document.getElementById("mastodon-latest");
         fetch(instance + "/api/v1/accounts/lookup?acct=" + encodeURIComponent(user))
             .then(function (r) { if (!r.ok) throw new Error("lookup failed"); return r.json(); })
@@ -314,21 +284,6 @@
                 renderStatuses(latestList, items, { maxChars: 280, showAuthor: true });
             })
             .catch(function () { feedError(latestList, "Could not load the latest posts"); });
-
-        // right column: the public #news hashtag timeline
-        var newsList = document.getElementById("mastodon-news");
-        fetch(instance + "/api/v1/timelines/tag/" + encodeURIComponent(hashtag) +
-            "?limit=" + newsCount)
-            .then(function (r) { if (!r.ok) throw new Error("tag timeline failed"); return r.json(); })
-            .then(function (statuses) {
-                var items = statuses.filter(function (s) { return !s.reblog; }).slice(0, newsCount);
-                if (!items.length) return;
-                renderStatuses(newsList, items, { maxChars: 200, showAuthor: true });
-            })
-            .catch(function () {
-                feedError(newsList, 'Could not load #<a href="' + instance + '/tags/' + hashtag +
-                    '" target="_blank" rel="noopener noreferrer">' + hashtag + "</a>");
-            });
     })();
 </script>
 {{- end -}}
