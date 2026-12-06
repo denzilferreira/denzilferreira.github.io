@@ -3,7 +3,7 @@ org: https://github.com/AWAREframework
 sections:
   - id: aware
     title: "AWARE framework"
-    description: "The open-source platform my research runs on. Participants install the client, sensors and plugins stream to the server; everything else on this page is built on top of it."
+    description: "The open-source platform my research runs on. Participants install the client, sensors and plugins stream to the server; most of the rest of this page is built on top of it."
     projects:
       - name: aware-client
         title: "AWARE Client"
@@ -163,6 +163,16 @@ sections:
         lang: Java
         years: "2015"
 
+  - id: tools
+    title: "Desktop tools"
+    description: "Standalone tools I write for my own workflow and open-source in case they are useful to someone else."
+    projects:
+      - name: Transcriber
+        title: "Transcriber"
+        blurb: "Meeting transcription and notes for Linux: captures audio through PipeWire, transcribes via any OpenAI-compatible API, and drafts notes live while the meeting runs."
+        lang: Rust
+        years: "2026"
+
 languages:
   - name: Java
     where: "The bulk of my code: the AWARE client, every plugin, and the research deployments."
@@ -182,6 +192,9 @@ languages:
   - name: Python
     where: "Small tools rather than products: the RuuviTag bridge for PEHMO, and the Pygame shooter."
     since: 2019
+  - name: Rust
+    where: "Transcriber, my live meeting transcription tool for Linux."
+    since: 2026
   - name: Shell
     where: "Build and packaging scripts around the Android trees."
     since: 2019
