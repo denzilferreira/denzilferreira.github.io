@@ -61,6 +61,28 @@
     color: var(--theme);
 }
 
+/* print: force the light palette on paper regardless of the on-screen theme.
+   Without this, dark-mode visitors print light-gray secondary text (dates,
+   subtitles, meta) on white paper. Must come after the dark block above —
+   media queries don't add specificity, so source order decides. */
+@media print {
+
+    :root,
+    :root[data-theme="dark"] {
+        --theme: #ffffff;
+        --entry: #ffffff;
+        --primary: #1a1a1a;
+        --content: #24292f;
+        --secondary: #3f4750;
+        --tertiary: #c8ccd2;
+        --border: #cfd4da;
+        --code-bg: #f4f6f8;
+        --code-block-bg: #f4f6f8;
+        --accent: #1f5876;
+        color-scheme: light only;
+    }
+}
+
 /* site footer: social icons row (moved here from the home profile block) */
 .footer .social-icons {
     justify-content: center;
