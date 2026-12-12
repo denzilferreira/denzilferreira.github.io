@@ -128,6 +128,10 @@ menu:
       name: CVEs
       url: /cves/
       weight: 460
+    - identifier: northfox
+      name: North Fox
+      url: /northfox/
+      weight: 470
 
 outputs:
   home:

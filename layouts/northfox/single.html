@@ -1,0 +1,894 @@
+{{- define "main" }}
+<article class="nf-page">
+    <header class="nf-header">
+        <h1>North Fox</h1>
+        <p class="nf-intro">An infinite runner through a line-drawn Nordic forest. The fox runs, the wolf
+            follows &mdash; leap the logs, slide under the branches, and save a roll for the close calls.
+            Distance is the score; the forest, the weather and the wolf never stop.</p>
+    </header>
+
+    <div class="nf-wrap" id="nf-wrap">
+        <canvas id="nf-canvas" aria-label="North Fox game. Press space or tap to start."></canvas>
+
+        <div class="nf-hud">
+            <span class="nf-hud-score"><b id="nf-score">0</b> m</span>
+            <span class="nf-hud-right">
+                <span class="nf-hud-weather" id="nf-weather"></span>
+                <span class="nf-hud-best">best <b id="nf-best">0</b> m</span>
+            </span>
+        </div>
+
+        <div class="nf-overlay" id="nf-start">
+            <p class="nf-title">North Fox</p>
+            <p class="nf-sub">Outrun the wolf.</p>
+            <p class="nf-cta" id="nf-cta">Tap or press Space to run</p>
+            <ul class="nf-keys">
+                <li><b>Tap / Space / &uarr;</b> jump (hold for a higher arc)</li>
+                <li><b>Swipe down / &darr;</b> duck under branches</li>
+                <li><b>Swipe up / Shift</b> roll &mdash; brief invulnerability, short cooldown</li>
+                <li><b>Tilt</b> (phone) &mdash; lean to steer, back to glide, forward to dive</li>
+            </ul>
+            <button type="button" class="nf-btn" id="nf-tilt-btn" hidden>Enable tilt controls</button>
+        </div>
+
+        <div class="nf-overlay" id="nf-over" hidden>
+            <p class="nf-title" id="nf-over-title">The wolf caught you.</p>
+            <p class="nf-sub"><b id="nf-final">0</b> m run<span id="nf-newbest" hidden> &middot; new best!</span></p>
+            <p class="nf-cta">Tap or press Space to run again</p>
+        </div>
+    </div>
+
+    <p class="nf-note">A two-minute game, no downloads, no tracking: everything is drawn with lines on a canvas
+        and your best distance lives in this browser only. Works with keyboard, touch and (on phones) the
+        gyroscope.</p>
+</article>
+
+<style>
+    .nf-page {
+        max-width: 960px;
+        margin: 0 auto;
+    }
+    .nf-header h1 {
+        margin-bottom: 4px;
+    }
+    .nf-intro {
+        color: var(--secondary);
+    }
+    .nf-wrap {
+        position: relative;
+        margin-top: 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        background: var(--theme);
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    #nf-canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+    .nf-hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 14px;
+        font-size: 13px;
+        color: var(--secondary);
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+    }
+    .nf-hud b {
+        color: var(--primary);
+    }
+    .nf-hud-score b {
+        font-size: 18px;
+    }
+    .nf-hud-right {
+        display: flex;
+        gap: 14px;
+        align-items: baseline;
+    }
+    .nf-hud-weather {
+        text-transform: lowercase;
+        letter-spacing: .04em;
+    }
+    .nf-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: color-mix(in srgb, var(--theme) 72%, transparent);
+        text-align: center;
+        padding: 12px;
+    }
+    .nf-title {
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        color: var(--primary);
+        margin: 0;
+    }
+    .nf-sub {
+        color: var(--secondary);
+        margin: 0;
+    }
+    .nf-sub b {
+        color: var(--primary);
+    }
+    .nf-cta {
+        margin: 10px 0 0;
+        color: var(--accent);
+        font-size: 15px;
+        animation: nf-pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes nf-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: .55; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .nf-cta { animation: none; }
+    }
+    .nf-keys {
+        list-style: none;
+        padding: 0;
+        margin: 10px 0 0;
+        font-size: 12.5px;
+        color: var(--secondary);
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    .nf-keys b {
+        color: var(--primary);
+        font-weight: 600;
+    }
+    .nf-btn {
+        margin-top: 12px;
+        background: var(--entry);
+        color: var(--primary);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 6px 18px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .nf-btn:hover, .nf-btn:focus-visible {
+        border-color: var(--accent);
+        color: var(--accent);
+        outline: none;
+    }
+    .nf-note {
+        color: var(--secondary);
+        font-size: 12px;
+        margin-top: 14px;
+    }
+</style>
+
+<script>
+    // North Fox — an infinite runner in the site's line-drawn idiom.
+    // Everything procedural: terrain, forest, weather; no assets, no libs.
+    // Debug/testing hook: window.__nf
+    (function () {
+        "use strict";
+        var canvas = document.getElementById("nf-canvas");
+        var ctx = canvas.getContext("2d");
+        var wrap = document.getElementById("nf-wrap");
+        var els = {
+            score: document.getElementById("nf-score"),
+            best: document.getElementById("nf-best"),
+            weather: document.getElementById("nf-weather"),
+            start: document.getElementById("nf-start"),
+            over: document.getElementById("nf-over"),
+            overTitle: document.getElementById("nf-over-title"),
+            final: document.getElementById("nf-final"),
+            newbest: document.getElementById("nf-newbest"),
+            tiltBtn: document.getElementById("nf-tilt-btn")
+        };
+
+        // ---- palette (re-read on resize/visibility: theme may flip) ----------
+        var COL = {};
+        function readPalette() {
+            var cs = getComputedStyle(document.documentElement);
+            function v(n, fb) { var x = cs.getPropertyValue(n).trim(); return x || fb; }
+            COL.theme = v("--theme", "#0f1216");
+            COL.line = v("--primary", "#e8eaed");
+            COL.faint = v("--secondary", "#8b95a1");
+            COL.border = v("--border", "#262d36");
+            COL.accent = v("--accent", "#8fc7f0");
+            var dark = (document.documentElement.dataset.theme || "dark") !== "light";
+            COL.fox = dark ? "#e0995c" : "#b0662a";
+            COL.wolf = dark ? "#aeb9c6" : "#5b6672";
+            COL.danger = "#e5534b";
+        }
+        readPalette();
+
+        // ---- canvas sizing ----------------------------------------------------
+        var W = 900, H = 420, DPR = 1, groundY = 360;
+        function resize() {
+            W = wrap.clientWidth || 900;
+            H = Math.max(280, Math.min(460, Math.round(W * 0.5)));
+            DPR = Math.min(2, window.devicePixelRatio || 1);
+            canvas.width = Math.round(W * DPR);
+            canvas.height = Math.round(H * DPR);
+            canvas.style.height = H + "px";
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            groundY = H - Math.max(48, H * 0.14);
+        }
+        resize();
+        window.addEventListener("resize", resize);
+
+        // ---- deterministic noise ----------------------------------------------
+        function hash(n) { var s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+
+        // ---- state --------------------------------------------------------------
+        var BEST_KEY = "northfox-best";
+        var best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0;
+        els.best.textContent = best;
+
+        var state = "idle";           // idle | running | over
+        var dist = 0, speed = 0, t = 0;
+        var obstacles = [], nextSpawnX = 0;
+        var wolfGap = 1;              // 1 = far behind, 0 = caught
+        var shakeT = 0;
+
+        var fox = {
+            x: 0, y: 0, vy: 0, onGround: true,
+            duck: false, duckHeld: false, duckTimer: 0,
+            rollT: 0, rollCd: 0, invT: 0, jumpHeld: false
+        };
+        var lean = 0;                 // -1..1 from tilt, shifts fox horizontally
+
+        // weather machine
+        var WX_ORDER = ["sunny", "snowy", "rainy"];
+        var weather = { cur: "sunny", prev: null, mix: 1, timer: 0, dur: 30 };
+        var snow = [], rain = [];
+
+        function resetGame() {
+            dist = 0; speed = 260; t = 0;
+            obstacles = []; nextSpawnX = W + 300;
+            wolfGap = 1; shakeT = 0;
+            fox.x = W * 0.30; fox.y = 0; fox.vy = 0; fox.onGround = true;
+            fox.duck = false; fox.duckHeld = false; fox.duckTimer = 0;
+            fox.rollT = 0; fox.rollCd = 0; fox.invT = 0;
+            lean = 0;
+            weather = { cur: WX_ORDER[(Math.random() * 3) | 0], prev: null, mix: 0, timer: 0, dur: 26 + Math.random() * 14 };
+            snow = []; rain = [];
+        }
+
+        function startGame() {
+            resetGame();
+            state = "running";
+            els.start.hidden = true;
+            els.over.hidden = true;
+        }
+
+        function gameOver(caught) {
+            state = "over";
+            var m = Math.floor(dist / 12);
+            els.overTitle.textContent = caught ? "The wolf caught you." : "Down you go.";
+            els.final.textContent = m;
+            if (m > best) {
+                best = m;
+                try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* private mode */ }
+                els.newbest.hidden = false;
+            } else els.newbest.hidden = true;
+            els.best.textContent = best;
+            els.over.hidden = false;
+        }
+
+        // ---- input ---------------------------------------------------------------
+        function pressJump() {
+            if (state !== "running") { startGame(); return; }
+            if (fox.onGround && !fox.duck && fox.rollT <= 0) {
+                fox.vy = -880; fox.onGround = false; fox.jumpHeld = true;
+            }
+        }
+        function releaseJump() { fox.jumpHeld = false; }
+        function pressDuck(held) {
+            if (state !== "running") return;
+            if (fox.onGround && fox.rollT <= 0) { fox.duck = true; fox.duckHeld = held; fox.duckTimer = 0.55; }
+            else if (!fox.onGround) fox.dive = true;   // air: nose down
+        }
+        function releaseDuck() { fox.duckHeld = false; fox.dive = false; }
+        function pressRoll() {
+            if (state !== "running") return;
+            if (fox.rollCd <= 0 && fox.rollT <= 0) {
+                fox.rollT = 0.5; fox.rollCd = 1.6; fox.duck = false;
+                if (!fox.onGround) fox.vy = Math.max(fox.vy, 300);  // punch down into the roll
+            }
+        }
+
+        window.addEventListener("keydown", function (ev) {
+            if (ev.repeat) return;
+            var k = ev.code;
+            if (k === "Space" || k === "ArrowUp" || k === "KeyW") { ev.preventDefault(); pressJump(); }
+            else if (k === "ArrowDown" || k === "KeyS") { ev.preventDefault(); pressDuck(true); }
+            else if (k === "ShiftLeft" || k === "ShiftRight" || k === "KeyR") { ev.preventDefault(); pressRoll(); }
+        });
+        window.addEventListener("keyup", function (ev) {
+            var k = ev.code;
+            if (k === "Space" || k === "ArrowUp" || k === "KeyW") releaseJump();
+            else if (k === "ArrowDown" || k === "KeyS") releaseDuck();
+        });
+
+        // touch: tap = jump, swipe down = duck, swipe up = roll
+        var touch = null;
+        canvas.addEventListener("touchstart", function (ev) {
+            ev.preventDefault();
+            var p = ev.changedTouches[0];
+            touch = { x: p.clientX, y: p.clientY, t: Date.now() };
+        }, { passive: false });
+        canvas.addEventListener("touchend", function (ev) {
+            ev.preventDefault();
+            if (!touch) return;
+            var p = ev.changedTouches[0];
+            var dx = p.clientX - touch.x, dy = p.clientY - touch.y;
+            if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) {
+                if (dy > 0) { pressDuck(false); } else pressRoll();
+            } else if (Date.now() - touch.t < 350 && Math.abs(dx) < 24) {
+                pressJump();
+            }
+            touch = null;
+        }, { passive: false });
+        // mouse fallback for desktop testing without keyboard
+        canvas.addEventListener("mousedown", function () { pressJump(); });
+
+        // ---- tilt sensors ---------------------------------------------------------
+        var tilt = { on: false, beta0: null, gamma: 0, beta: 0 };
+        function onOrient(ev) {
+            if (ev.beta == null) return;
+            if (tilt.beta0 == null) tilt.beta0 = ev.beta;
+            tilt.beta = ev.beta; tilt.gamma = ev.gamma || 0;
+        }
+        function enableTilt() {
+            if (typeof DeviceOrientationEvent === "undefined") return;
+            if (typeof DeviceOrientationEvent.requestPermission === "function") {
+                DeviceOrientationEvent.requestPermission().then(function (r) {
+                    if (r === "granted") { window.addEventListener("deviceorientation", onOrient); tilt.on = true; }
+                    els.tiltBtn.hidden = true;
+                }).catch(function () { });
+            } else {
+                window.addEventListener("deviceorientation", onOrient);
+                tilt.on = true;
+                els.tiltBtn.hidden = true;
+            }
+        }
+        // show the enable button on touch devices; on iOS permission needs a gesture
+        var isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+        if (isTouch && typeof DeviceOrientationEvent !== "undefined") {
+            els.tiltBtn.hidden = false;
+            if (typeof DeviceOrientationEvent.requestPermission !== "function") {
+                // Android & friends: just listen; hide the button after first event arrives
+                window.addEventListener("deviceorientation", function h(ev) {
+                    if (ev.beta != null) { tilt.on = true; onOrient(ev); window.removeEventListener("deviceorientation", h); els.tiltBtn.hidden = true; }
+                });
+            }
+        }
+        els.tiltBtn.addEventListener("click", function (ev) { ev.stopPropagation(); enableTilt(); });
+
+        // pause when the tab hides
+        var paused = false;
+        document.addEventListener("visibilitychange", function () {
+            if (document.hidden) paused = true;
+            else { paused = false; last = performance.now(); }
+        });
+
+        // ---- obstacle spawning -------------------------------------------------------
+        // kinds: log|rock|stump (jump), branch|icicle (duck), drift|puddle (wide, jump)
+        function spawnAt(x) {
+            var w = weather.cur;
+            var pool = ["log", "rock", "stump", "branch", "branch", "log"];
+            if (w === "snowy") pool.push("drift", "icicle", "drift");
+            if (w === "rainy") pool.push("puddle", "puddle", "log");
+            var kind = pool[(Math.random() * pool.length) | 0];
+            var o = { kind: kind, x: x, w: 34, h: 26, top: 0, bottom: 0 };
+            if (kind === "log") { o.w = 36 + Math.random() * 26; o.h = 24 + Math.random() * 8; }
+            else if (kind === "rock") { o.w = 26 + Math.random() * 14; o.h = 20 + Math.random() * 8; o.seed = Math.random(); }
+            else if (kind === "stump") { o.w = 26; o.h = 30; }
+            else if (kind === "branch") { o.w = 70 + Math.random() * 60; o.bottom = 30; o.h = 14; o.top = o.bottom + o.h; }
+            else if (kind === "icicle") { o.w = 46 + Math.random() * 30; o.bottom = 26; o.h = 16; o.top = o.bottom + o.h; }
+            else if (kind === "drift") { o.w = 60 + Math.random() * 40; o.h = 22 + Math.random() * 10; }
+            else if (kind === "puddle") { o.w = 70 + Math.random() * 50; o.h = 10; }
+            obstacles.push(o);
+            // occasional combo: a second one right after, only at higher speeds
+            if (speed > 380 && Math.random() < 0.28) {
+                var o2 = { kind: "log", x: x + o.w + 90 + Math.random() * 60, w: 36, h: 26, top: 0, bottom: 0 };
+                obstacles.push(o2);
+            }
+        }
+        function nextGap() {
+            // reaction time scales with speed
+            return speed * (0.75 + Math.random() * 0.6) + 140;
+        }
+
+        // ---- physics + collision --------------------------------------------------------
+        function foxBox() {
+            var h = fox.rollT > 0 ? 26 : fox.duck ? 24 : 46;
+            var w = fox.rollT > 0 ? 28 : fox.duck ? 42 : 30;
+            return { x: fox.x - w / 2, y: groundY - fox.y - h, w: w, h: h };
+        }
+        function obsBox(o) {
+            var sx = o.x - dist;
+            if (o.top > 0) return { x: sx - o.w / 2, y: groundY - o.top, w: o.w, h: o.h };
+            return { x: sx - o.w / 2, y: groundY - o.h, w: o.w, h: o.h };
+        }
+        function hit(a, b) {
+            return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        }
+        function stumble() {
+            if (fox.invT > 0) return;
+            fox.invT = 1.1;
+            wolfGap -= 0.45;
+            shakeT = 0.3;
+            if (wolfGap <= 0) gameOver(true);
+        }
+
+        function update(dt) {
+            t += dt;
+            speed = Math.min(560, 260 + dist * 0.018);
+            dist += speed * dt;
+
+            // weather cycle
+            weather.timer += dt;
+            weather.mix = Math.min(1, weather.mix + dt / 2.5);
+            if (weather.timer > weather.dur) {
+                weather.prev = weather.cur;
+                weather.cur = WX_ORDER[(WX_ORDER.indexOf(weather.cur) + 1) % 3];
+                weather.timer = 0; weather.mix = 0; weather.dur = 26 + Math.random() * 14;
+            }
+
+            // tilt → lean + air control
+            var leanTarget = 0, glide = false, dive = fox.dive;
+            if (tilt.on) {
+                leanTarget = Math.max(-1, Math.min(1, tilt.gamma / 22));
+                var db = tilt.beta - tilt.beta0;
+                if (db > 9) glide = true;        // tilt back  → float
+                if (db < -12) dive = true;       // tilt forward → dive
+            }
+            lean += (leanTarget - lean) * Math.min(1, dt * 8);
+
+            // fox physics
+            fox.x = W * 0.30 + lean * 34;
+            var g = 2600;
+            if (!fox.onGround) {
+                if (fox.jumpHeld && fox.vy < 0) g = 1750;
+                if (glide && fox.vy > 0) g = 850;
+                if (dive) g = 4200;
+                fox.vy += g * dt;
+                fox.y -= fox.vy * dt;
+                if (fox.y <= 0) {
+                    fox.y = 0; fox.vy = 0; fox.onGround = true;
+                    if (dive) { fox.rollT = 0.4; fox.rollCd = 1.4; }   // dive lands as a roll
+                }
+            }
+            // duck: hold on desktop, timed swipe on mobile
+            if (fox.duck) {
+                if (fox.duckHeld) fox.duckTimer = 0.55;
+                else fox.duckTimer -= dt;
+                if (fox.duckTimer <= 0 || !fox.onGround) fox.duck = false;
+            }
+            if (fox.rollT > 0) { fox.rollT -= dt; fox.duck = false; }
+            if (fox.rollCd > 0) fox.rollCd -= dt;
+            if (fox.invT > 0) fox.invT -= dt;
+            if (shakeT > 0) shakeT -= dt;
+
+            // wolf closes in slowly; danger is visible
+            wolfGap = Math.min(1, wolfGap + 0.05 * dt);
+
+            // obstacles
+            while (nextSpawnX < dist + W + 240) {
+                spawnAt(nextSpawnX);
+                nextSpawnX += nextGap();
+            }
+            obstacles = obstacles.filter(function (o) { return o.x - dist > -140; });
+
+            if (fox.invT <= 0 || fox.rollT > 0) {
+                var fb = foxBox();
+                for (var i = 0; i < obstacles.length; i++) {
+                    var o = obstacles[i];
+                    if (o.x - dist > W || o.x - dist < -80) continue;
+                    if (hit(fb, obsBox(o))) {
+                        if (fox.rollT > 0) continue;   // rolling through: immune
+                        stumble();
+                        break;
+                    }
+                }
+            }
+
+            // particles
+            var wantSnow = weatherIntensity("snowy");
+            var wantRain = weatherIntensity("rainy");
+            ensureParticles(snow, Math.round(wantSnow * 110), function () {
+                return { x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.6, ph: Math.random() * 6.3, vy: 26 + Math.random() * 40 };
+            });
+            ensureParticles(rain, Math.round(wantRain * 130), function () {
+                return { x: Math.random() * (W + 200) - 100, y: Math.random() * H, len: 8 + Math.random() * 7, vy: 620 + Math.random() * 220 };
+            });
+            var k;
+            for (k = 0; k < snow.length; k++) {
+                var s = snow[k];
+                s.y += s.vy * dt; s.x += Math.sin(t * 2 + s.ph) * 18 * dt - speed * 0.12 * dt;
+                if (s.y > groundY + 6 || s.x < -8) { s.x = Math.random() * (W + 60); s.y = -6; }
+            }
+            for (k = 0; k < rain.length; k++) {
+                var r = rain[k];
+                r.y += r.vy * dt; r.x -= (speed * 0.35 + 90) * dt;
+                if (r.y > groundY || r.x < -120) { r.x = W + Math.random() * 220; r.y = -10 - Math.random() * 60; }
+            }
+
+            // HUD (throttled)
+            if (((t * 10) | 0) !== (((t - dt) * 10) | 0)) {
+                els.score.textContent = Math.floor(dist / 12);
+                els.weather.textContent = weatherLabel();
+            }
+        }
+
+        function weatherIntensity(kind) {
+            var a = weather.cur === kind ? weather.mix : 0;
+            if (weather.prev === kind) a += (1 - weather.mix);
+            return Math.min(1, a);
+        }
+        function weatherLabel() {
+            var parts = [];
+            if (weatherIntensity("sunny") > 0.15) parts.push("clear");
+            var sn = weatherIntensity("snowy"); if (sn > 0.15) parts.push(sn > weatherIntensity("sunny") ? "snow" : "sleet");
+            var rn = weatherIntensity("rainy"); if (rn > 0.15) parts.push(rn > weatherIntensity("sunny") ? "rain" : "drizzle");
+            return parts.join(" → ") || "";
+        }
+        function ensureParticles(arr, want, make) {
+            while (arr.length < want) arr.push(make());
+            if (arr.length > want) arr.length = want;
+        }
+
+        // ---- drawing ---------------------------------------------------------------
+        function line(x1, y1, x2, y2) { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+
+        function drawScene() {
+            var sunI = weatherIntensity("sunny"), snowI = weatherIntensity("snowy"), rainI = weatherIntensity("rainy");
+
+            // sky: sun with slow rays, or a cloud hint in foul weather
+            if (sunI > 0.05) {
+                var sx = W - 90, sy = 62;
+                ctx.strokeStyle = COL.faint;
+                ctx.globalAlpha = 0.55 * sunI;
+                ctx.beginPath(); ctx.arc(sx, sy, 16, 0, 6.283); ctx.stroke();
+                ctx.beginPath();
+                for (var i = 0; i < 8; i++) {
+                    var a = t * 0.15 + i * Math.PI / 4;
+                    line(sx + Math.cos(a) * 22, sy + Math.sin(a) * 22, sx + Math.cos(a) * 28, sy + Math.sin(a) * 28);
+                }
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+            }
+            if (rainI > 0.1 || snowI > 0.1) {
+                // a long low cloud line, drifting
+                ctx.strokeStyle = COL.faint;
+                ctx.globalAlpha = 0.35 * Math.max(rainI, snowI);
+                var cx = W * 0.25 - (dist * 0.03) % (W * 1.5);
+                ctx.beginPath();
+                cloudLine(cx, 54, 200); cloudLine(cx + 380, 42, 260);
+                ctx.stroke(); ctx.globalAlpha = 1;
+            }
+
+            // far mountains (parallax 0.12)
+            ctx.strokeStyle = COL.faint;
+            ctx.globalAlpha = 0.3;
+            ctx.beginPath();
+            var mw = 460, off = (dist * 0.12) % mw;
+            for (var mi = -1; mi < Math.ceil(W / mw) + 1; mi++) {
+                var mx = mi * mw - off;
+                var h1 = 70 + hash(mi * 3 + 1) * 90;
+                var px = mx + mw * (0.35 + hash(mi * 3 + 2) * 0.3);
+                line(mx, groundY, px, groundY - h1);
+                line(px, groundY - h1, mx + mw, groundY);
+                if (snowI > 0.2) {   // snow cap zigzag
+                    var cy0 = groundY - h1;
+                    line(px - h1 * 0.14, cy0 + h1 * 0.16, px - h1 * 0.05, cy0 + h1 * 0.10);
+                    line(px - h1 * 0.05, cy0 + h1 * 0.10, px + h1 * 0.05, cy0 + h1 * 0.18);
+                    line(px + h1 * 0.05, cy0 + h1 * 0.18, px + h1 * 0.15, cy0 + h1 * 0.10);
+                }
+            }
+            ctx.stroke();
+
+            // mid pines (parallax 0.45)
+            ctx.globalAlpha = 0.4;
+            drawPineLayer(0.45, 96, 0.42, 34, 62);
+            // near pines (parallax 0.75)
+            ctx.globalAlpha = 0.75;
+            drawPineLayer(0.75, 170, 0.55, 60, 105);
+            ctx.globalAlpha = 1;
+
+            // ground line + details
+            ctx.strokeStyle = COL.line;
+            ctx.globalAlpha = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY + 0.5); ctx.lineTo(W, groundY + 0.5);
+            ctx.stroke();
+            ctx.strokeStyle = COL.faint;
+            ctx.beginPath();
+            var slot = 30, goff = dist % slot;
+            for (var gi = -1; gi * slot - goff < W; gi++) {
+                var gx = gi * slot - goff;
+                var hv = hash(Math.floor((dist + gx) / slot) * 7.13);
+                if (hv > 0.78) {
+                    if (snowI > 0.4) { ctx.moveTo(gx - 5, groundY); ctx.quadraticCurveTo(gx, groundY - 4 - hv * 3, gx + 5, groundY); }
+                    else if (rainI > 0.4) { line(gx - 4, groundY + 4, gx + 4, groundY + 4); }
+                    else { line(gx, groundY, gx - 2, groundY - 5); line(gx, groundY, gx + 2, groundY - 4); }
+                }
+            }
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            // obstacles
+            obstacles.forEach(function (o) {
+                var sx = o.x - dist;
+                if (sx < -140 || sx > W + 60) return;
+                drawObstacle(o, sx, snowI);
+            });
+
+            // wolf + fox
+            drawWolf();
+            drawFox();
+
+            // particles on top
+            if (snow.length) {
+                ctx.fillStyle = COL.line;
+                ctx.globalAlpha = 0.8 * weatherIntensity("snowy");
+                for (var si = 0; si < snow.length; si++) {
+                    var sp = snow[si];
+                    ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, 6.283); ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            }
+            if (rain.length) {
+                ctx.strokeStyle = COL.faint;
+                ctx.globalAlpha = 0.65 * weatherIntensity("rainy");
+                ctx.beginPath();
+                for (var ri = 0; ri < rain.length; ri++) {
+                    var rp = rain[ri];
+                    line(rp.x, rp.y, rp.x - rp.len * 0.35, rp.y + rp.len);
+                }
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        function cloudLine(x, y, w) {
+            ctx.moveTo(x, y);
+            ctx.quadraticCurveTo(x + w * 0.2, y - 14, x + w * 0.4, y - 4);
+            ctx.quadraticCurveTo(x + w * 0.6, y - 18, x + w * 0.8, y - 6);
+            ctx.quadraticCurveTo(x + w * 0.92, y - 12, x + w, y);
+        }
+
+        function drawPineLayer(par, slotP, minHash, hMin, hMax) {
+            ctx.strokeStyle = COL.line;
+            ctx.beginPath();
+            var off = dist * par % slotP;
+            for (var i = -1; i * slotP - off < W + slotP; i++) {
+                var id = Math.floor((dist * par + i * slotP) / slotP);
+                var hv = hash(id * 13.7);
+                if (hv < minHash) continue;
+                var px = i * slotP - off + hash(id * 3.3) * slotP * 0.5;
+                var ph = hMin + hash(id * 5.9) * (hMax - hMin);
+                pineShape(px, groundY, ph);
+            }
+            ctx.stroke();
+        }
+        function pineShape(x, by, h) {
+            ctx.moveTo(x, by); ctx.lineTo(x, by - h * 0.22);
+            for (var i = 0; i < 3; i++) {
+                var ty = by - h * (0.18 + 0.26 * i);
+                var tw = h * (0.34 - 0.09 * i);
+                ctx.moveTo(x - tw, ty); ctx.lineTo(x, ty - h * 0.32); ctx.lineTo(x + tw, ty);
+            }
+        }
+
+        function drawObstacle(o, sx, snowI) {
+            ctx.strokeStyle = COL.line;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            if (o.kind === "log") {
+                var y0 = groundY - o.h;
+                ctx.rect(sx - o.w / 2, y0, o.w, o.h);
+                ctx.moveTo(sx - o.w / 2 + 6, y0 + 4); ctx.lineTo(sx - o.w / 2 + 6, groundY - 4);
+                if (snowI > 0.3) { ctx.moveTo(sx - o.w / 2 + 3, y0 - 2); ctx.lineTo(sx + o.w / 2 - 3, y0 - 2); }
+            } else if (o.kind === "rock") {
+                var w2 = o.w / 2, h2 = o.h;
+                ctx.moveTo(sx - w2, groundY);
+                ctx.lineTo(sx - w2 * 0.6, groundY - h2 * 0.85);
+                ctx.lineTo(sx + w2 * 0.1, groundY - h2);
+                ctx.lineTo(sx + w2 * 0.8, groundY - h2 * 0.6);
+                ctx.lineTo(sx + w2, groundY);
+            } else if (o.kind === "stump") {
+                ctx.moveTo(sx - 13, groundY); ctx.lineTo(sx - 10, groundY - o.h);
+                ctx.lineTo(sx + 10, groundY - o.h); ctx.lineTo(sx + 13, groundY);
+                ctx.moveTo(sx - 6, groundY - o.h + 5); ctx.arc(sx, groundY - o.h + 5, 5, Math.PI, 0);
+            } else if (o.kind === "branch" || o.kind === "icicle") {
+                var ty = groundY - o.top;
+                if (o.kind === "branch") {
+                    ctx.moveTo(sx - o.w / 2, ty + o.h / 2); ctx.lineTo(sx + o.w / 2, ty + o.h / 2);
+                    for (var bi = 0; bi < 4; bi++) {
+                        var bx = sx - o.w / 2 + o.w * (0.15 + 0.23 * bi);
+                        ctx.moveTo(bx, ty + o.h / 2); ctx.lineTo(bx + 4, ty + o.h / 2 + 8);
+                    }
+                    // trunk stub anchoring it to the top of the frame
+                    ctx.moveTo(sx + o.w / 2, ty + o.h / 2); ctx.lineTo(sx + o.w / 2 + 10, 0);
+                } else {
+                    for (var ii = 0; ii < 4; ii++) {
+                        var ix = sx - o.w / 2 + o.w * (ii + 0.5) / 4;
+                        ctx.moveTo(ix - 5, ty); ctx.lineTo(ix, ty + o.h); ctx.lineTo(ix + 5, ty);
+                    }
+                    ctx.moveTo(sx - o.w / 2, ty); ctx.lineTo(sx + o.w / 2, ty);
+                }
+            } else if (o.kind === "drift") {
+                ctx.moveTo(sx - o.w / 2, groundY);
+                ctx.quadraticCurveTo(sx - o.w * 0.2, groundY - o.h * 1.2, sx + o.w * 0.1, groundY - o.h);
+                ctx.quadraticCurveTo(sx + o.w * 0.35, groundY - o.h * 0.6, sx + o.w / 2, groundY);
+            } else if (o.kind === "puddle") {
+                ctx.ellipse(sx, groundY - 2, o.w / 2, 5, 0, 0, 6.283);
+                ctx.moveTo(sx - o.w * 0.2, groundY - 4); ctx.lineTo(sx - o.w * 0.05, groundY - 4);
+            }
+            ctx.stroke();
+            ctx.lineWidth = 1;
+        }
+
+        // ---- actors -------------------------------------------------------------
+        function drawFox() {
+            var x = fox.x, fy = groundY - fox.y;
+            if (fox.invT > 0 && ((t * 14) | 0) % 2 === 0) ctx.globalAlpha = 0.35;
+            ctx.strokeStyle = COL.fox;
+            ctx.lineWidth = 1.7;
+            ctx.lineJoin = "round"; ctx.lineCap = "round";
+            ctx.beginPath();
+            if (fox.rollT > 0) {
+                var r = 14, a = t * 16;
+                ctx.arc(x, fy - r, r, 0, 6.283);
+                ctx.moveTo(x, fy - r);
+                ctx.lineTo(x + Math.cos(a) * r, fy - r + Math.sin(a) * r);
+                ctx.moveTo(x + Math.cos(a + 2.1) * r * 0.6, fy - r + Math.sin(a + 2.1) * r * 0.6);
+                ctx.lineTo(x + Math.cos(a + 2.1) * r, fy - r + Math.sin(a + 2.1) * r);
+            } else if (fox.duck) {
+                // slide: long low body, legs stretched back, ears back
+                ctx.moveTo(x - 20, fy - 8);
+                ctx.quadraticCurveTo(x - 4, fy - 20, x + 12, fy - 16);      // back
+                ctx.lineTo(x + 22, fy - 12);                                  // snout
+                ctx.moveTo(x + 12, fy - 16); ctx.lineTo(x + 14, fy - 22);     // ear back
+                ctx.moveTo(x - 20, fy - 8); ctx.lineTo(x - 30, fy - 12);      // tail trailing
+                ctx.moveTo(x - 14, fy - 8); ctx.lineTo(x - 22, fy - 1);       // legs back
+                ctx.moveTo(x - 6, fy - 9); ctx.lineTo(x - 14, fy - 2);
+                // dust puffs
+                ctx.moveTo(x - 30, fy - 3); ctx.lineTo(x - 34, fy - 3);
+                ctx.moveTo(x - 26, fy - 6); ctx.lineTo(x - 31, fy - 6);
+            } else {
+                // run / jump cycle
+                var ph = t * 15;
+                var bob = fox.onGround ? Math.sin(ph * 2) * 1.5 : 0;
+                var by = fy - 30 + bob;                       // body line height
+                ctx.moveTo(x - 14, by + 2);
+                ctx.quadraticCurveTo(x, by - 6, x + 12, by - 2);   // back
+                ctx.moveTo(x - 12, by + 6);
+                ctx.quadraticCurveTo(x, by + 9, x + 12, by + 4);   // belly
+                // head + snout + ears
+                ctx.moveTo(x + 12, by - 2); ctx.lineTo(x + 22, by - 4);   // to snout
+                ctx.lineTo(x + 14, by + 3);
+                ctx.moveTo(x + 13, by - 3); ctx.lineTo(x + 12, by - 10);  // ear
+                ctx.moveTo(x + 17, by - 4); ctx.lineTo(x + 17, by - 10);  // ear 2
+                // tail: big brush, sways
+                var sway = Math.sin(t * 9) * 4 - (fox.onGround ? 0 : 6);
+                ctx.moveTo(x - 14, by + 1);
+                ctx.quadraticCurveTo(x - 26, by - 6 + sway, x - 32, by - 14 + sway);
+                // legs
+                if (fox.onGround) {
+                    var l1 = Math.sin(ph) * 8, l2 = Math.sin(ph + Math.PI) * 8;
+                    ctx.moveTo(x + 8, by + 4); ctx.lineTo(x + 8 + l1 * 0.6, fy);       // front A
+                    ctx.moveTo(x + 11, by + 4); ctx.lineTo(x + 11 + l2 * 0.6, fy);      // front B
+                    ctx.moveTo(x - 9, by + 6); ctx.lineTo(x - 9 + l2 * 0.6, fy);        // back A
+                    ctx.moveTo(x - 12, by + 6); ctx.lineTo(x - 12 + l1 * 0.6, fy);      // back B
+                } else {
+                    // tucked
+                    ctx.moveTo(x + 9, by + 4); ctx.lineTo(x + 14, by + 9);
+                    ctx.moveTo(x - 9, by + 6); ctx.lineTo(x - 4, by + 11);
+                }
+            }
+            ctx.stroke();
+            ctx.lineWidth = 1;
+            ctx.globalAlpha = 1;
+        }
+
+        function drawWolf() {
+            // wolf sits behind the fox; distance encodes danger
+            var wx = fox.x - (46 + wolfGap * 190);
+            if (wx < -80) return;
+            var wy = groundY;
+            var close = 1 - wolfGap;
+            var scale = 1.15 + close * 0.15;
+            var ph = t * 17;
+            ctx.strokeStyle = COL.wolf;
+            if (close > 0.55) ctx.strokeStyle = COL.danger;
+            ctx.globalAlpha = 0.45 + close * 0.55;
+            ctx.lineWidth = 1.7;
+            ctx.beginPath();
+            var by = wy - 34 * scale;
+            ctx.moveTo(wx - 16 * scale, by + 2);
+            ctx.quadraticCurveTo(wx, by - 5 * scale, wx + 14 * scale, by - 1);
+            ctx.moveTo(wx - 14 * scale, by + 7 * scale);
+            ctx.quadraticCurveTo(wx, by + 10 * scale, wx + 14 * scale, by + 5 * scale);
+            // long muzzle aimed at the fox
+            ctx.moveTo(wx + 14 * scale, by - 1); ctx.lineTo(wx + 27 * scale, by + 1);
+            ctx.lineTo(wx + 16 * scale, by + 5 * scale);
+            ctx.moveTo(wx + 15 * scale, by - 2); ctx.lineTo(wx + 14 * scale, by - 9 * scale);  // ears flat
+            ctx.moveTo(wx + 19 * scale, by - 1); ctx.lineTo(wx + 20 * scale, by - 8 * scale);
+            // eye tick when close
+            if (close > 0.4) { ctx.moveTo(wx + 20 * scale, by + 1); ctx.lineTo(wx + 22 * scale, by + 1); }
+            // tail low
+            ctx.moveTo(wx - 16 * scale, by + 2); ctx.lineTo(wx - 28 * scale, by + 8 * scale);
+            // legs churning
+            var l1 = Math.sin(ph) * 10 * scale, l2 = Math.sin(ph + Math.PI) * 10 * scale;
+            ctx.moveTo(wx + 10 * scale, by + 5 * scale); ctx.lineTo(wx + 10 * scale + l1 * 0.7, wy);
+            ctx.moveTo(wx + 13 * scale, by + 5 * scale); ctx.lineTo(wx + 13 * scale + l2 * 0.7, wy);
+            ctx.moveTo(wx - 10 * scale, by + 7 * scale); ctx.lineTo(wx - 10 * scale + l2 * 0.7, wy);
+            ctx.moveTo(wx - 13 * scale, by + 7 * scale); ctx.lineTo(wx - 13 * scale + l1 * 0.7, wy);
+            ctx.stroke();
+            ctx.lineWidth = 1;
+            ctx.globalAlpha = 1;
+        }
+
+        // ---- main loop -----------------------------------------------------------
+        var last = performance.now();
+        function frame(now) {
+            requestAnimationFrame(frame);
+            var dt = Math.min(0.033, (now - last) / 1000);
+            last = now;
+            if (paused) return;
+
+            if (state === "running") update(dt);
+            else t += dt;   // idle/over: keep the world gently alive
+
+            // paint
+            ctx.fillStyle = COL.theme;
+            ctx.fillRect(0, 0, W, H);
+            if (shakeT > 0) {
+                ctx.save();
+                ctx.translate((Math.random() - 0.5) * 6 * shakeT * 3, (Math.random() - 0.5) * 6 * shakeT * 3);
+            }
+            drawScene();
+            if (shakeT > 0) ctx.restore();
+
+            if (state !== "running") {
+                // idle: fox trots in place at the same spot, wolf paces behind
+                fox.x = W * 0.30;
+            }
+        }
+        requestAnimationFrame(frame);
+
+        // start/restart via overlay taps
+        els.start.addEventListener("click", function () { if (state !== "running") startGame(); });
+        els.over.addEventListener("click", function () { if (state === "over") startGame(); });
+
+        // ---- debug/testing hook ------------------------------------------------------
+        window.__nf = {
+            state: function () { return state; },
+            meters: function () { return Math.floor(dist / 12); },
+            foxY: function () { return fox.y; },
+            foxState: function () { return { y: fox.y, vy: fox.vy, onGround: fox.onGround,
+                duck: fox.duck, rollT: fox.rollT, invT: fox.invT, gap: wolfGap, state: state }; },
+            weather: function () { return weather.cur; },
+            setWeather: function (w) { weather.prev = weather.cur; weather.cur = w; weather.mix = 1; weather.timer = 0; },
+            particles: function () { return { snow: snow.length, rain: rain.length }; },
+            forceHit: function () { fox.invT = 0; stumble(); },
+            jump: pressJump, duck: pressDuck, roll: pressRoll,
+            best: function () { return best; }
+        };
+    })();
+</script>
+{{- end }}{{/* end main */ -}}
