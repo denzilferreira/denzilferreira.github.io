@@ -248,8 +248,10 @@
         var fox = {
             x: 0, y: 0, vy: 0, onGround: true,
             duck: false, duckHeld: false, duckTimer: 0,
-            rollT: 0, rollCd: 0, invT: 0, jumpHeld: false
+            rollT: 0, rollCd: 0, invT: 0, jumpHeld: false,
+            coyote: 0, buffer: 0
         };
+        var runPh = 0;                // leg-cycle phase, scales with speed
         var lean = 0;                 // -1..1 from tilt, shifts fox horizontally
 
         // weather machine
@@ -264,6 +266,7 @@
             fox.x = W * 0.30; fox.y = 0; fox.vy = 0; fox.onGround = true;
             fox.duck = false; fox.duckHeld = false; fox.duckTimer = 0;
             fox.rollT = 0; fox.rollCd = 0; fox.invT = 0;
+            fox.coyote = 0; fox.buffer = 0; jumpKey = false;
             lean = 0;
             weather = { cur: WX_ORDER[(Math.random() * 3) | 0], prev: null, mix: 0, timer: 0, dur: 26 + Math.random() * 14 };
             snow = []; rain = [];
@@ -291,13 +294,27 @@
         }
 
         // ---- input ---------------------------------------------------------------
+        // Jump physics: brisk launch, heavy gravity, lighter while the button is
+        // held on the way up → short taps hop ~80 px, held jumps reach ~120 px.
+        // Plus coyote time (a few frames of grace after leaving the ground) and
+        // input buffering (a press just before landing fires on touchdown).
+        var JUMP_V = 720, GRAV = 3200, GRAV_HOLD = 2100, GRAV_GLIDE = 950, GRAV_DIVE = 4600;
+        var jumpKey = false;
         function pressJump() {
             if (state !== "running") { startGame(); return; }
-            if (fox.onGround && !fox.duck && fox.rollT <= 0) {
-                fox.vy = -880; fox.onGround = false; fox.jumpHeld = true;
-            }
+            jumpKey = true;
+            tryJump();
         }
-        function releaseJump() { fox.jumpHeld = false; }
+        function tryJump() {
+            if (state !== "running" || fox.duck || fox.rollT > 0) return;
+            if (fox.onGround || fox.coyote > 0) doJump();
+            else fox.buffer = 0.12;
+        }
+        function doJump() {
+            fox.vy = -JUMP_V; fox.onGround = false; fox.coyote = 0; fox.buffer = 0;
+            fox.jumpHeld = jumpKey;
+        }
+        function releaseJump() { jumpKey = false; fox.jumpHeld = false; }
         function pressDuck(held) {
             if (state !== "running") return;
             if (fox.onGround && fox.rollT <= 0) { fox.duck = true; fox.duckHeld = held; fox.duckTimer = 0.55; }
@@ -325,27 +342,37 @@
             else if (k === "ArrowDown" || k === "KeyS") releaseDuck();
         });
 
-        // touch: tap = jump, swipe down = duck, swipe up = roll
+        // Touch: press jumps after a 90 ms grace (so swipes aren't eaten), holding
+        // the press gives the higher arc, swipe down = duck, swipe up = roll.
         var touch = null;
         canvas.addEventListener("touchstart", function (ev) {
             ev.preventDefault();
+            if (state !== "running") { startGame(); touch = null; return; }
             var p = ev.changedTouches[0];
-            touch = { x: p.clientX, y: p.clientY, t: Date.now() };
+            touch = { x: p.clientX, y: p.clientY, t0: performance.now(), resolved: false, fired: false };
+            jumpKey = true;
+        }, { passive: false });
+        canvas.addEventListener("touchmove", function (ev) {
+            ev.preventDefault();
+            if (!touch || touch.resolved) return;
+            var p = ev.changedTouches[0];
+            var dx = p.clientX - touch.x, dy = p.clientY - touch.y;
+            if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx)) {
+                touch.resolved = true; releaseJump();
+                if (dy > 0) pressDuck(false); else pressRoll();
+            }
         }, { passive: false });
         canvas.addEventListener("touchend", function (ev) {
             ev.preventDefault();
+            releaseJump();
             if (!touch) return;
-            var p = ev.changedTouches[0];
-            var dx = p.clientX - touch.x, dy = p.clientY - touch.y;
-            if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) {
-                if (dy > 0) { pressDuck(false); } else pressRoll();
-            } else if (Date.now() - touch.t < 350 && Math.abs(dx) < 24) {
-                pressJump();
-            }
+            if (!touch.resolved && !touch.fired) tryJump();
             touch = null;
         }, { passive: false });
+        canvas.addEventListener("touchcancel", function () { touch = null; releaseJump(); });
         // mouse fallback for desktop testing without keyboard
         canvas.addEventListener("mousedown", function () { pressJump(); });
+        window.addEventListener("mouseup", function () { releaseJump(); });
 
         // ---- tilt sensors ---------------------------------------------------------
         var tilt = { on: false, beta0: null, gamma: 0, beta: 0 };
@@ -463,17 +490,27 @@
 
             // fox physics
             fox.x = W * 0.30 + lean * 34;
-            var g = 2600;
+            var g = GRAV;
             if (!fox.onGround) {
-                if (fox.jumpHeld && fox.vy < 0) g = 1750;
-                if (glide && fox.vy > 0) g = 850;
-                if (dive) g = 4200;
+                if (fox.coyote > 0) fox.coyote -= dt;
+                if (fox.jumpHeld && fox.vy < 0) g = GRAV_HOLD;   // hold = floatier rise
+                if (glide && fox.vy > 0) g = GRAV_GLIDE;
+                if (dive) g = GRAV_DIVE;
                 fox.vy += g * dt;
                 fox.y -= fox.vy * dt;
                 if (fox.y <= 0) {
-                    fox.y = 0; fox.vy = 0; fox.onGround = true;
+                    fox.y = 0; fox.vy = 0; fox.onGround = true; fox.coyote = 0;
                     if (dive) { fox.rollT = 0.4; fox.rollCd = 1.4; }   // dive lands as a roll
+                    else if (fox.buffer > 0) tryJump();               // buffered press fires on landing
                 }
+            } else {
+                fox.coyote = 0.09;
+            }
+            if (fox.buffer > 0) fox.buffer -= dt;
+            // touch: fire the pending jump after a short grace so swipes aren't eaten
+            if (touch && !touch.resolved && !touch.fired && performance.now() - touch.t0 > 90) {
+                touch.fired = true;
+                tryJump();
             }
             // duck: hold on desktop, timed swipe on mobile
             if (fox.duck) {
@@ -804,7 +841,7 @@
             ctx.lineWidth = 1.7;
             ctx.lineJoin = "round"; ctx.lineCap = "round";
 
-            var ph = t * 15;
+            var ph = runPh;
             if (fox.rollT > 0) {
                 // ball: open circle (sketch gap), ears poking out, motion arcs behind
                 var r = 13, cy0 = fy - r;
@@ -916,7 +953,7 @@
             var wy = groundY;
             var close = 1 - wolfGap;
             var sc = 1.2 + close * 0.15;
-            var ph = t * 17;
+            var ph = runPh * 1.15;
             ctx.strokeStyle = close > 0.55 ? COL.danger : COL.wolf;
             ctx.globalAlpha = 0.45 + close * 0.55;
             ctx.lineWidth = 1.7;
@@ -997,6 +1034,7 @@
             if (state === "running") update(dt);
             else t += dt;   // idle/over: keep the world gently alive
             boil = (t * 8) | 0;
+            runPh += dt * (6 + (state === "running" ? speed : 260) * 0.02);
 
             // paint
             ctx.fillStyle = COL.theme;
@@ -1025,7 +1063,8 @@
             meters: function () { return Math.floor(dist / 12); },
             foxY: function () { return fox.y; },
             foxState: function () { return { y: fox.y, vy: fox.vy, onGround: fox.onGround,
-                duck: fox.duck, rollT: fox.rollT, invT: fox.invT, gap: wolfGap, state: state }; },
+                duck: fox.duck, rollT: fox.rollT, invT: fox.invT, gap: wolfGap, state: state,
+                coyote: fox.coyote, buffer: fox.buffer, jumpHeld: fox.jumpHeld }; },
             weather: function () { return weather.cur; },
             setWeather: function (w) { weather.prev = weather.cur; weather.cur = w; weather.mix = 1; weather.timer = 0; },
             particles: function () { return { snow: snow.length, rain: rain.length }; },
