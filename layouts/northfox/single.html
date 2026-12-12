@@ -990,8 +990,15 @@
                         var bx = sx - o.w / 2 + o.w * (0.08 + 0.16 * bi);
                         skMove(bx, ty + o.h / 2, s + 4 + bi * 2); skLine(bx - 2, ty + o.h / 2 + 7, s + 5 + bi * 2);
                     }
-                    // trunk stub anchoring it to the top of the frame
-                    skMove(sx + o.w / 2, ty + o.h / 2, s + 18); skLine(sx + o.w / 2 + 10, 0, s + 20);
+                    // short broken trunk stub with needle sprigs — must NOT anchor
+                    // to y=0: in portrait fullscreen that became a full-height pole
+                    var tx = sx + o.w / 2, tyy = ty + o.h / 2;
+                    skMove(tx, tyy, s + 18);
+                    skLine(tx + 5, tyy - 26, s + 20);
+                    skLine(tx + 2, tyy - 40, s + 22);      // jagged break
+                    skLine(tx + 8, tyy - 52, s + 24);
+                    skMove(tx + 4, tyy - 20, s + 26); skLine(tx + 13, tyy - 27, s + 27);   // needle sprig
+                    skMove(tx + 3, tyy - 34, s + 28); skLine(tx - 5, tyy - 40, s + 29);
                 } else if (o.kind === "icicle") {
                     skMove(sx - o.w / 2, ty, s); skLine(sx + o.w / 2, ty, s + 2);
                     for (var ii = 0; ii < 4; ii++) {
