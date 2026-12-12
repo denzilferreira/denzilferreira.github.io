@@ -1,0 +1,547 @@
+{{- define "main" }}
+<article class="cve-page">
+    <header class="cve-header">
+        <h1>{{ .Title }}</h1>
+        <p class="cve-intro">Freshly published CVEs for the platforms I work on, fetched live from your
+            browser &mdash; no build step, no server. Sources:
+            <a href="https://nvd.nist.gov/developer" target="_blank" rel="noopener">NVD API 2.0</a>
+            (product-matched via CPE) and the
+            <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA KEV catalog</a>
+            for exploitation flags.</p>
+    </header>
+
+    <div class="cve-toolbar" role="region" aria-label="CVE filters">
+        <div class="cve-filters">
+            <label class="cve-ctl">
+                <span class="cve-ctl-label">Window</span>
+                <select id="cve-days" aria-label="Publication window">
+                    <option value="7">7 days</option>
+                    <option value="30" selected>30 days</option>
+                    <option value="90">90 days</option>
+                </select>
+            </label>
+            <label class="cve-ctl">
+                <span class="cve-ctl-label">Product</span>
+                <select id="cve-product" aria-label="Product">
+                    <option value="all" selected>All</option>
+                    <option value="linux">Linux kernel</option>
+                    <option value="android">Android</option>
+                </select>
+            </label>
+            <label class="cve-ctl">
+                <span class="cve-ctl-label">Severity</span>
+                <select id="cve-sev" aria-label="Severity">
+                    <option value="all" selected>All</option>
+                    <option value="critical">Critical</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                    <option value="none">Unscored</option>
+                </select>
+            </label>
+            <label class="cve-ctl">
+                <span class="cve-ctl-label">Sort</span>
+                <select id="cve-sort" aria-label="Sort order">
+                    <option value="published" selected>Newest first</option>
+                    <option value="score">Severity first</option>
+                </select>
+            </label>
+            <label class="cve-toggle">
+                <input type="checkbox" id="cve-kev-only">
+                <span>Exploited only</span>
+            </label>
+        </div>
+        <div class="cve-tools">
+            <input type="search" id="cve-search" class="cve-search" placeholder="Search id or text&hellip;"
+                aria-label="Search CVEs">
+            <button id="cve-refresh" class="cve-btn" type="button" title="Re-fetch from NVD and CISA">Refresh</button>
+        </div>
+    </div>
+
+    <p class="cve-status" id="cve-status" aria-live="polite">Loading&hellip;</p>
+
+    <div class="cve-stats" id="cve-stats" aria-label="Summary of the CVEs shown"></div>
+
+    <div id="cve-list" class="cve-list"></div>
+
+    <noscript><p class="cve-note">This dashboard needs JavaScript: it talks to NVD and CISA directly from your
+        browser.</p></noscript>
+    <p class="cve-note">Results are product matches from NVD's CPE index, so a CVE that the kernel CNA or Google
+        has published but NVD has not analyzed yet may appear a little late. Cached locally for an hour to stay
+        inside NVD's rate limits; auto-refreshes while the tab stays open.</p>
+</article>
+
+<style>
+    .cve-page {
+        max-width: 960px;
+        margin: 0 auto;
+    }
+    .cve-header h1 {
+        margin-bottom: 4px;
+    }
+    .cve-intro {
+        color: var(--secondary);
+    }
+    .cve-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 18px;
+        align-items: flex-end;
+        justify-content: space-between;
+        background: var(--entry);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        margin-top: 18px;
+    }
+    .cve-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        align-items: flex-end;
+    }
+    .cve-ctl {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    .cve-ctl-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: var(--secondary);
+    }
+    .cve-ctl select,
+    .cve-search,
+    .cve-btn {
+        background: var(--theme);
+        color: var(--primary);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 6px 10px;
+        font: inherit;
+        font-size: 14px;
+    }
+    .cve-ctl select:focus-visible,
+    .cve-search:focus-visible,
+    .cve-btn:focus-visible,
+    .cve-toggle input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+    }
+    .cve-toggle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        color: var(--primary);
+        padding-bottom: 6px;
+        cursor: pointer;
+    }
+    .cve-tools {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+    .cve-search {
+        min-width: 200px;
+    }
+    .cve-btn {
+        cursor: pointer;
+        transition: border-color .15s ease, color .15s ease;
+    }
+    .cve-btn:hover:not(:disabled),
+    .cve-btn:focus-visible {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+    .cve-btn:disabled {
+        opacity: .55;
+        cursor: wait;
+    }
+    .cve-status {
+        color: var(--secondary);
+        font-size: 13px;
+        margin: 14px 2px 8px;
+    }
+    .cve-status.cve-error {
+        color: #e5534b;
+    }
+    .cve-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    .cve-stat {
+        background: var(--entry);
+        border-radius: var(--radius);
+        padding: 8px 14px;
+        font-size: 13px;
+        color: var(--secondary);
+    }
+    .cve-stat b {
+        display: block;
+        font-size: 20px;
+        color: var(--primary);
+        font-variant-numeric: tabular-nums;
+    }
+    .cve-stat.cve-stat-kev b {
+        color: #e5534b;
+    }
+    .cve-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .cve-row {
+        display: flex;
+        gap: 14px;
+        background: var(--entry);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        border-left: 3px solid var(--border);
+    }
+    .cve-row.sev-critical { border-left-color: #e5534b; }
+    .cve-row.sev-high     { border-left-color: #f0883e; }
+    .cve-row.sev-medium   { border-left-color: #d4a72c; }
+    .cve-row.sev-low      { border-left-color: #57ab5a; }
+    .cve-score {
+        min-width: 44px;
+        font-weight: 700;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+        color: var(--primary);
+    }
+    .cve-score .cve-sev-word {
+        display: block;
+        font-weight: 500;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: var(--secondary);
+    }
+    .cve-main {
+        flex: 1;
+        min-width: 0;
+    }
+    .cve-top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        align-items: baseline;
+    }
+    .cve-id {
+        font-weight: 600;
+        color: var(--accent);
+        text-decoration: none;
+    }
+    .cve-id:hover {
+        text-decoration: underline;
+    }
+    .cve-tag {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1px 8px;
+        font-size: 12px;
+        color: var(--secondary);
+    }
+    .cve-kev {
+        border: 1px solid #e5534b;
+        color: #e5534b;
+        border-radius: 8px;
+        padding: 1px 8px;
+        font-size: 12px;
+    }
+    .cve-date {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--secondary);
+        white-space: nowrap;
+    }
+    .cve-desc {
+        margin: 6px 0 0;
+        font-size: 14px;
+        color: var(--content);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        cursor: pointer;
+    }
+    .cve-desc.open {
+        -webkit-line-clamp: unset;
+        cursor: auto;
+    }
+    .cve-note {
+        color: var(--secondary);
+        font-size: 12px;
+        margin-top: 18px;
+    }
+    @media (max-width: 600px) {
+        .cve-tools {
+            width: 100%;
+        }
+        .cve-search {
+            flex: 1;
+            min-width: 0;
+        }
+        .cve-date {
+            margin-left: 0;
+        }
+    }
+</style>
+
+<script>
+    // Live CVE dashboard: NVD API 2.0 (CPE product match) + CISA KEV mirror.
+    // Both are CORS-enabled; results cached in localStorage (1 h) because NVD
+    // allows only ~5 requests per 30 s per client without an API key.
+    (function () {
+        "use strict";
+        var NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0";
+        var KEV_URL = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json";
+        var PRODUCTS = [
+            { key: "linux", label: "Linux kernel", match: "cpe:2.3:o:linux:linux_kernel" },
+            { key: "android", label: "Android", match: "cpe:2.3:o:google:android" }
+        ];
+        var MAX_DAYS = 90;            // fetched window; the 7/30 filters slice it client-side
+        var CACHE_KEY = "cve-dash-v1";
+        var CACHE_TTL = 60 * 60 * 1000;   // reuse cache for 1 h
+        var AUTO_MS = 10 * 60 * 1000;     // auto-refresh tick while visible
+        var COOLDOWN = 30 * 1000;         // be nice to NVD's rate limit
+
+        var state = {
+            days: 30, product: "all", sev: "all", kevOnly: false, q: "", sort: "published",
+            items: [], kev: {}, fetchedAt: 0, stale: false, loading: false, error: ""
+        };
+
+        var $ = function (id) { return document.getElementById(id); };
+        var els = {
+            days: $("cve-days"), product: $("cve-product"), sev: $("cve-sev"),
+            sort: $("cve-sort"), kevOnly: $("cve-kev-only"), search: $("cve-search"),
+            refresh: $("cve-refresh"), status: $("cve-status"), stats: $("cve-stats"), list: $("cve-list")
+        };
+
+        function esc(s) {
+            return String(s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+
+        function relTime(iso) {
+            var d = new Date(iso), s = (Date.now() - d.getTime()) / 1000;
+            if (s < 90) return "just now";
+            if (s < 3600) return Math.round(s / 60) + "m ago";
+            if (s < 86400) return Math.round(s / 3600) + "h ago";
+            if (s < 604800) return Math.round(s / 86400) + "d ago";
+            return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        }
+
+        // ---- fetch + normalize ------------------------------------------------
+        function isoUTC(d) { return d.toISOString().replace(/\.\d+Z$/, ""); }
+
+        function pickMetric(metrics) {
+            var lists = [metrics.cvssMetricV31, metrics.cvssMetricV30, metrics.cvssMetricV2];
+            for (var i = 0; i < lists.length; i++) {
+                var l = lists[i];
+                if (!l || !l.length) continue;
+                var best = null;
+                for (var j = 0; j < l.length; j++) {
+                    if (l[j].type === "Primary") { best = l[j]; break; }
+                }
+                best = best || l[0];
+                var score = best.cvssData && best.cvssData.baseScore;
+                var sev = (best.cvssData && best.cvssData.baseSeverity) || best.baseSeverity || "";
+                if (score != null) return { score: score, sev: sev.toLowerCase() };
+            }
+            return { score: null, sev: "none" };
+        }
+
+        function normalize(v, productKey) {
+            var c = v.cve, m = pickMetric(c.metrics || {});
+            var desc = "";
+            (c.descriptions || []).forEach(function (d) {
+                if (d.lang === "en" && !desc) desc = d.value;
+            });
+            return {
+                id: c.id, published: c.published, score: m.score, sev: m.sev,
+                desc: desc, products: [productKey]
+            };
+        }
+
+        function fetchProduct(p) {
+            var end = new Date(), start = new Date(end.getTime() - MAX_DAYS * 864e5);
+            var url = NVD_API + "?virtualMatchString=" + encodeURIComponent(p.match) +
+                "&pubStartDate=" + encodeURIComponent(isoUTC(start)) +
+                "&pubEndDate=" + encodeURIComponent(isoUTC(end)) +
+                "&resultsPerPage=2000";
+            return fetch(url).then(function (r) {
+                if (!r.ok) throw new Error("NVD responded " + r.status);
+                return r.json();
+            }).then(function (d) {
+                return (d.vulnerabilities || []).map(function (v) { return normalize(v, p.key); });
+            });
+        }
+
+        function fetchKev() {
+            return fetch(KEV_URL).then(function (r) {
+                if (!r.ok) throw new Error("KEV responded " + r.status);
+                return r.json();
+            }).then(function (k) {
+                var map = {};
+                (k.vulnerabilities || []).forEach(function (e) {
+                    map[e.cveID] = { added: e.dateAdded, due: e.dueDate, rw: e.knownRansomwareCampaignUse === "Yes" };
+                });
+                state.kev = map;
+            }).catch(function () { /* exploitation flags are best-effort */ });
+        }
+
+        function fetchData() {
+            if (state.loading) return Promise.resolve();
+            state.loading = true;
+            state.error = "";
+            els.refresh.disabled = true;
+            setStatus("Fetching NVD &amp; CISA&hellip;");
+            return Promise.all([
+                fetchProduct(PRODUCTS[0]), fetchProduct(PRODUCTS[1]), fetchKev()
+            ]).then(function (res) {
+                var byId = {};
+                res[0].concat(res[1]).forEach(function (it) {
+                    if (byId[it.id]) {
+                        if (byId[it.id].products.indexOf(it.products[0]) < 0)
+                            byId[it.id].products.push(it.products[0]);
+                    } else byId[it.id] = it;
+                });
+                state.items = Object.keys(byId).map(function (k) { return byId[k]; });
+                state.fetchedAt = Date.now();
+                state.stale = false;
+                save();
+            }).catch(function (e) {
+                state.error = (e && e.message) || "network error";
+                if (!state.items.length) setStatus("Could not load CVEs: " + esc(state.error) + ".", true);
+                else state.stale = true;
+            }).then(function () {
+                state.loading = false;
+                render();
+                setTimeout(function () { els.refresh.disabled = false; }, COOLDOWN);
+            });
+        }
+
+        // ---- cache --------------------------------------------------------------
+        function save() {
+            try {
+                localStorage.setItem(CACHE_KEY, JSON.stringify(
+                    { items: state.items, kev: state.kev, fetchedAt: state.fetchedAt }));
+            } catch (e) { /* private mode / quota: run without cache */ }
+        }
+
+        function loadCache() {
+            try {
+                var c = JSON.parse(localStorage.getItem(CACHE_KEY));
+                if (c && c.items && c.items.length && Date.now() - c.fetchedAt < CACHE_TTL) {
+                    state.items = c.items; state.kev = c.kev || {}; state.fetchedAt = c.fetchedAt;
+                    return true;
+                }
+            } catch (e) { /* ignore */ }
+            return false;
+        }
+
+        // ---- render ---------------------------------------------------------------
+        function setStatus(html, isError) {
+            els.status.innerHTML = html;
+            els.status.classList.toggle("cve-error", !!isError);
+        }
+
+        function visible() {
+            var q = state.q.toLowerCase();
+            var cutoff = Date.now() - state.days * 864e5;
+            var out = state.items.filter(function (it) {
+                if (new Date(it.published).getTime() < cutoff) return false;
+                if (state.product !== "all" && it.products.indexOf(state.product) < 0) return false;
+                if (state.sev !== "all" && it.sev !== state.sev) return false;
+                if (state.kevOnly && !state.kev[it.id]) return false;
+                if (q && it.id.toLowerCase().indexOf(q) < 0 && it.desc.toLowerCase().indexOf(q) < 0) return false;
+                return true;
+            });
+            out.sort(state.sort === "score"
+                ? function (a, b) { return (b.score || -1) - (a.score || -1) || new Date(b.published) - new Date(a.published); }
+                : function (a, b) { return new Date(b.published) - new Date(a.published); });
+            return out;
+        }
+
+        function render() {
+            var items = visible();
+            var crit = 0, high = 0, kev = 0;
+            items.forEach(function (it) {
+                if (it.sev === "critical") crit++;
+                if (it.sev === "high") high++;
+                if (state.kev[it.id]) kev++;
+            });
+            els.stats.innerHTML =
+                '<div class="cve-stat"><b>' + items.length + '</b>shown</div>' +
+                '<div class="cve-stat"><b>' + crit + '</b>critical</div>' +
+                '<div class="cve-stat"><b>' + high + '</b>high</div>' +
+                '<div class="cve-stat cve-stat-kev"><b>' + kev + '</b>exploited</div>';
+
+            if (!items.length) {
+                els.list.innerHTML = '<p class="cve-status">' +
+                    (state.items.length ? "Nothing matches the current filters." :
+                        "No CVEs loaded yet.") + '</p>';
+            } else {
+                els.list.innerHTML = items.map(function (it) {
+                    var k = state.kev[it.id];
+                    var tags = it.products.map(function (p) {
+                        var prod = PRODUCTS.filter(function (x) { return x.key === p; })[0];
+                        return '<span class="cve-tag">' + esc(prod ? prod.label : p) + '</span>';
+                    }).join("");
+                    var kevBadge = k ? '<span class="cve-kev" title="In CISA KEV since ' + esc(k.added) +
+                        (k.due ? ', FedGC due ' + esc(k.due) : "") + '">' +
+                        (k.rw ? "ransomware · exploited" : "exploited") + "</span>" : "";
+                    var scoreCell = it.score != null
+                        ? it.score.toFixed(1) + '<span class="cve-sev-word">' + esc(it.sev) + "</span>"
+                        : '<span class="cve-sev-word">n/a</span>';
+                    return '<div class="cve-row sev-' + esc(it.sev) + '">' +
+                        '<div class="cve-score">' + scoreCell + "</div>" +
+                        '<div class="cve-main">' +
+                        '<div class="cve-top">' +
+                        '<a class="cve-id" href="https://nvd.nist.gov/vuln/detail/' + esc(it.id) +
+                        '" target="_blank" rel="noopener">' + esc(it.id) + "</a>" +
+                        tags + kevBadge +
+                        '<span class="cve-date" title="' + esc(new Date(it.published).toLocaleString()) +
+                        '">' + relTime(it.published) + "</span>" +
+                        "</div>" +
+                        '<p class="cve-desc">' + esc(it.desc) + "</p>" +
+                        "</div></div>";
+                }).join("");
+            }
+
+            var when = state.fetchedAt
+                ? "updated " + relTime(new Date(state.fetchedAt).toISOString())
+                : "never updated";
+            if (state.error && state.stale) setStatus("Showing stale data &mdash; last refresh failed: " + esc(state.error) + ".", true);
+            else if (state.error) setStatus("Could not load CVEs: " + esc(state.error) + ".", true);
+            else setStatus(when + " &middot; sources: NVD, CISA KEV &middot; cache TTL 1 h");
+        }
+
+        // ---- wiring -------------------------------------------------------------
+        els.days.addEventListener("change", function () { state.days = +this.value; render(); });
+        els.product.addEventListener("change", function () { state.product = this.value; render(); });
+        els.sev.addEventListener("change", function () { state.sev = this.value; render(); });
+        els.sort.addEventListener("change", function () { state.sort = this.value; render(); });
+        els.kevOnly.addEventListener("change", function () { state.kevOnly = this.checked; render(); });
+        els.search.addEventListener("input", function () { state.q = this.value.trim(); render(); });
+        els.refresh.addEventListener("click", function () { fetchData(); });
+        // click a clamped description to expand it
+        els.list.addEventListener("click", function (ev) {
+            var d = ev.target.closest ? ev.target.closest(".cve-desc") : null;
+            if (d) d.classList.toggle("open");
+        });
+
+        setInterval(function () {
+            if (document.visibilityState === "visible" && Date.now() - state.fetchedAt > CACHE_TTL) fetchData();
+        }, AUTO_MS);
+
+        if (!loadCache()) fetchData();
+        else render();
+    })();
+</script>
+{{- end }}{{/* end main */ -}}

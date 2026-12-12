@@ -124,6 +124,10 @@ menu:
       name: Publications
       url: /publications/
       weight: 450
+    - identifier: cves
+      name: CVEs
+      url: /cves/
+      weight: 460
 
 outputs:
   home:
