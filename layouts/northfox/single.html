@@ -520,11 +520,12 @@
         });
 
         // ---- obstacle spawning -------------------------------------------------------
-        // kinds: log|rock|stump|bush|mushroom (jump), branch|icicle|moss (duck),
-        //        roots|drift|puddle (wide jump)
+        // kinds: log|stump|rock|bush|mushroom|pile|trap|snare (jump),
+        //        branch|icicle|moss|noose (duck), roots|drift|puddle (wide jump)
         function spawnAt(x, forceKind) {
             var w = weather.cur;
-            var pool = ["log", "rock", "stump", "branch", "branch", "bush", "roots", "log"];
+            var pool = ["log", "log", "stump", "branch", "branch", "bush", "roots",
+                "pile", "trap", "snare", "noose", "rock"];
             if (w === "snowy") pool.push("drift", "icicle", "drift", "bush");
             if (w === "rainy") pool.push("puddle", "puddle", "moss", "mushroom");
             var kind = forceKind || pool[(Math.random() * pool.length) | 0];
@@ -535,6 +536,10 @@
             else if (kind === "bush") { o.w = 42 + Math.random() * 22; o.h = 26 + Math.random() * 10; }
             else if (kind === "mushroom") { o.w = 30 + Math.random() * 14; o.h = 16 + Math.random() * 6; }
             else if (kind === "roots") { o.w = 60 + Math.random() * 30; o.h = 16 + Math.random() * 6; }
+            else if (kind === "pile") { o.w = 44 + Math.random() * 20; o.h = 22 + Math.random() * 10; }
+            else if (kind === "trap") { o.w = 34 + Math.random() * 12; o.h = 10; }
+            else if (kind === "snare") { o.w = 22; o.h = 8; }
+            else if (kind === "noose") { o.w = 34; o.bottom = 26; o.h = 20; o.top = o.bottom + o.h; }
             else if (kind === "branch") { o.w = 70 + Math.random() * 60; o.bottom = 30; o.h = 14; o.top = o.bottom + o.h; }
             else if (kind === "icicle") { o.w = 46 + Math.random() * 30; o.bottom = 26; o.h = 16; o.top = o.bottom + o.h; }
             else if (kind === "moss") { o.w = 50 + Math.random() * 40; o.bottom = 28; o.h = 16; o.top = o.bottom + o.h; }
@@ -543,9 +548,9 @@
             obstacles.push(o);
             // occasional combo: a second one right after, only at higher speeds
             if (speed > 380 && Math.random() < 0.28) {
-                var k2 = ["log", "bush", "rock"][(Math.random() * 3) | 0];
-                var o2 = { kind: k2, x: x + o.w + 90 + Math.random() * 60, w: k2 === "bush" ? 46 : 36,
-                    h: k2 === "bush" ? 30 : 26, top: 0, bottom: 0, seedN: (Math.random() * 997) | 0 };
+                var k2 = ["log", "bush", "pile"][(Math.random() * 3) | 0];
+                var o2 = { kind: k2, x: x + o.w + 90 + Math.random() * 60, w: k2 === "pile" ? 48 : k2 === "bush" ? 46 : 36,
+                    h: k2 === "pile" ? 26 : k2 === "bush" ? 30 : 26, top: 0, bottom: 0, seedN: (Math.random() * 997) | 0 };
                 obstacles.push(o2);
             }
         }
@@ -780,6 +785,9 @@
             }
             ctx.stroke();
 
+            // distant treeline (parallax 0.25)
+            drawTreeline();
+
             // mid pines (parallax 0.45)
             ctx.globalAlpha = 0.4;
             drawPineLayer(0.45, 96, 0.42, 34, 62);
@@ -858,6 +866,24 @@
             ctx.quadraticCurveTo(x + w * 0.92, y - 12, x + w, y);
         }
 
+        // low band of tiny spruce silhouettes between the mountains and the forest
+        function drawTreeline() {
+            ctx.strokeStyle = COL.faint;
+            ctx.globalAlpha = 0.35;
+            ctx.beginPath();
+            var slot = 22, tl = dist * 0.25, off = tl % slot, base = Math.floor(tl / slot);
+            var yBase = groundY - 26;
+            for (var i = -1; i * slot - off < W + slot; i++) {
+                var id = base + i;
+                var hv = hash(id * 11.3);
+                if (hv < 0.25) continue;
+                var x = i * slot - off;
+                var th = 8 + hv * 16;
+                ctx.moveTo(x, yBase); ctx.lineTo(x + th * 0.28, yBase - th); ctx.lineTo(x + th * 0.56, yBase);
+            }
+            ctx.stroke();
+        }
+
         function drawPineLayer(par, slotP, minHash, hMin, hMax) {
             ctx.strokeStyle = COL.line;
             ctx.beginPath();
@@ -875,26 +901,37 @@
                 var hv = hash(id * 13.7);
                 if (hv < minHash) continue;
                 var ph = hMin + hash(id * 5.9) * (hMax - hMin);
-                if (hash(id * 29.3) < birchMix(wx)) birchShape(px, groundY, ph * 1.08, id * 17);
+                var r = hash(id * 29.3);
+                if (r < birchMix(wx)) birchShape(px, groundY, ph * 1.08, id * 17);
+                else if (hash(id * 71.9) < 0.3) scotsPineShape(px, groundY, ph * 1.15, id * 19);
                 else pineShape(px, groundY, ph, id * 17);
             }
             strokeSketch();
         }
         function pineShape(x, by, h, sd) {
-            // slightly wavy trunk
+            // Nordic spruce spire: straight leader + tiers of drooping branches
             skMove(x, by, sd);
-            skLine(x + J(sd + 9) * 2, by - h * 0.24, sd + 2);
-            // three tiers of drooping spruce branches
-            for (var i = 0; i < 3; i++) {
-                var ty = by - h * (0.16 + 0.26 * i);
-                var tw = h * (0.36 - 0.10 * i);
-                skMove(x - tw, ty, sd + i * 4 + 10);
-                ctx.quadraticCurveTo(x - tw * 0.4, ty - h * 0.16, x, ty - h * 0.34);
-                ctx.quadraticCurveTo(x + tw * 0.4, ty - h * 0.16, x + tw, ty);
-                skLine(x - tw - 1, ty + 5, sd + i * 4 + 20);   // drooping tips
-                skMove(x + tw, ty, sd + i * 4 + 22);
-                skLine(x + tw + 1, ty + 5, sd + i * 4 + 24);
+            skLine(x + J(sd + 1), by - h * 0.92, sd + 2);
+            for (var i = 0; i < 4; i++) {
+                var ty = by - h * (0.14 + 0.19 * i);
+                var tw = h * (0.26 - 0.055 * i);
+                skMove(x, ty, sd + 10 + i * 6);
+                ctx.quadraticCurveTo(x - tw * 0.6, ty - h * 0.02, x - tw, ty + h * 0.06);
+                skMove(x, ty, sd + 13 + i * 6);
+                ctx.quadraticCurveTo(x + tw * 0.6, ty - h * 0.02, x + tw, ty + h * 0.06);
             }
+        }
+        function scotsPineShape(x, by, h, sd) {
+            // bare, slightly leaning trunk with a windswept tuft on top
+            var tx = x + 3;
+            skMove(x, by, sd);
+            ctx.quadraticCurveTo(x + J(sd + 1) * 4, by - h * 0.5, tx, by - h * 0.88);
+            for (var i = 0; i < 5; i++) {               // radiating needles
+                var a = -2.6 + i * 0.6;
+                skMove(tx, by - h * 0.88, sd + 10 + i * 2);
+                skLine(tx + Math.cos(a) * h * 0.14, by - h * 0.88 + Math.sin(a) * h * 0.12, sd + 11 + i * 2);
+            }
+            skMove(x + 1, by - h * 0.55, sd + 22); skLine(x + 7, by - h * 0.6, sd + 23);  // branch scar
         }
         function birchShape(x, by, h, sd) {
             // slim trunk with bark dashes and a sparse scribbled canopy
@@ -981,6 +1018,45 @@
                 ctx.quadraticCurveTo(sx + rw * 0.8, groundY - o.h * 0.15, sx + rw, groundY);
                 skMove(sx - rw * 0.3, groundY, s + 10);                 // thinner second root
                 ctx.quadraticCurveTo(sx, groundY - o.h * 0.7, sx + rw * 0.35, groundY);
+            } else if (o.kind === "pile") {
+                // brush pile: crossed sticks bound by a horizontal one
+                for (var pi = 0; pi < 4; pi++) {
+                    var px2 = sx - o.w / 2 + 5 + pi * (o.w - 10) / 3;
+                    var len = o.h * (0.7 + hash(s + pi) * 0.5);
+                    skMove(px2 - 6, groundY, s + pi * 3); skLine(px2 + 2, groundY - len, s + pi * 3 + 1);
+                    skMove(px2 + 6, groundY, s + pi * 3 + 2); skLine(px2 - 3, groundY - len * 0.8, s + pi * 3 + 3);
+                }
+                skMove(sx - o.w / 2 + 2, groundY - o.h * 0.55, s + 20);
+                skLine(sx + o.w / 2 - 2, groundY - o.h * 0.5, s + 22);
+            } else if (o.kind === "trap") {
+                // steel jaw trap: two sprung jaws with teeth, plate and chain
+                var tw2 = o.w / 2;
+                ctx.moveTo(sx - tw2, groundY - 2);
+                ctx.quadraticCurveTo(sx - tw2 * 0.4, groundY - o.h * 1.7, sx - 2, groundY - 3);
+                ctx.moveTo(sx + tw2, groundY - 2);
+                ctx.quadraticCurveTo(sx + tw2 * 0.4, groundY - o.h * 1.7, sx + 2, groundY - 3);
+                for (var ti = 0; ti < 3; ti++) {                        // teeth
+                    var tx2 = sx - tw2 * 0.55 + ti * tw2 * 0.55;
+                    skMove(tx2, groundY - o.h * 0.95, s + 6 + ti * 2);
+                    skLine(tx2 + 2, groundY - o.h * 0.45, s + 7 + ti * 2);
+                }
+                skMove(sx - 6, groundY - 1, s + 12); skLine(sx + 6, groundY - 1, s + 14);   // plate
+                skMove(sx + 6, groundY - 2, s + 16);                                          // chain to stake
+                ctx.quadraticCurveTo(sx + tw2 + 8, groundY - 7, sx + tw2 + 13, groundY);
+            } else if (o.kind === "snare") {
+                // wire loop lying on the ground, line to a small stake
+                ctx.ellipse(sx, groundY - 4, o.w / 2, 5, 0, 0, 6.283);
+                skMove(sx + o.w / 2 - 1, groundY - 6, s + 4);
+                skLine(sx + o.w / 2 + 9, groundY - 13, s + 6);
+                skLine(sx + o.w / 2 + 9, groundY, s + 8);
+            } else if (o.kind === "noose") {
+                // duck: bent sapling springing a hanging noose at head height
+                var nty = groundY - o.top;
+                skMove(sx - o.w / 2 - 6, groundY, s);                   // sapling bending over
+                ctx.quadraticCurveTo(sx - o.w / 2 - 2, nty - 16, sx - o.w / 2 + 16, nty - 8);
+                skMove(sx - o.w / 2 + 16, nty - 8, s + 4);              // hanging line
+                skLine(sx, nty - 1, s + 6);
+                ctx.ellipse(sx, nty + o.h / 2 - 1, 9, o.h / 2, 0, 0, 6.283);   // the loop
             } else if (o.kind === "branch" || o.kind === "icicle" || o.kind === "moss") {
                 var ty = groundY - o.top;
                 if (o.kind === "branch") {
