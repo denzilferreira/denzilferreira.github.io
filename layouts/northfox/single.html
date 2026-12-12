@@ -110,6 +110,10 @@
         text-align: center;
         padding: 12px;
     }
+    /* display:flex would otherwise override the hidden attribute */
+    .nf-overlay[hidden] {
+        display: none;
+    }
     .nf-title {
         font-size: 34px;
         font-weight: 700;
@@ -255,7 +259,7 @@
 
         function resetGame() {
             dist = 0; speed = 260; t = 0;
-            obstacles = []; nextSpawnX = W + 300;
+            obstacles = []; nextSpawnX = W + 420;   // clear runway before the first obstacle
             wolfGap = 1; shakeT = 0;
             fox.x = W * 0.30; fox.y = 0; fox.vy = 0; fox.onGround = true;
             fox.duck = false; fox.duckHeld = false; fox.duckTimer = 0;
@@ -391,7 +395,7 @@
             if (w === "snowy") pool.push("drift", "icicle", "drift");
             if (w === "rainy") pool.push("puddle", "puddle", "log");
             var kind = pool[(Math.random() * pool.length) | 0];
-            var o = { kind: kind, x: x, w: 34, h: 26, top: 0, bottom: 0 };
+            var o = { kind: kind, x: x, w: 34, h: 26, top: 0, bottom: 0, seedN: (Math.random() * 997) | 0 };
             if (kind === "log") { o.w = 36 + Math.random() * 26; o.h = 24 + Math.random() * 8; }
             else if (kind === "rock") { o.w = 26 + Math.random() * 14; o.h = 20 + Math.random() * 8; o.seed = Math.random(); }
             else if (kind === "stump") { o.w = 26; o.h = 30; }
@@ -553,6 +557,28 @@
         // ---- drawing ---------------------------------------------------------------
         function line(x1, y1, x2, y2) { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
 
+        // Hand-sketched look: every stroke is placed with a small deterministic
+        // jitter that re-seeds ~8x per second, so lines "boil" like pencil frames
+        // redrawn by hand. skMove/skLine/skQuad are jittered path builders; the
+        // seed argument must stay stable per shape so a drawing doesn't scramble.
+        var boil = 0;
+        function J(n) { var s = Math.sin(n * 91.7 + boil * 47.3) * 24634.6345; return (s - Math.floor(s)) - 0.5; }
+        function skMove(x, y, s) { ctx.moveTo(x + J(s) * 1.8, y + J(s + 1) * 1.8); return s + 2; }
+        function skLine(x, y, s) { ctx.lineTo(x + J(s) * 1.8, y + J(s + 1) * 1.8); return s + 2; }
+        function skQuad(cx, cy, x, y, s) {
+            ctx.quadraticCurveTo(cx + J(s) * 2, cy + J(s + 1) * 2, x + J(s + 2) * 1.8, y + J(s + 3) * 1.8);
+            return s + 4;
+        }
+        // pencil feel: a second, fainter stroke slightly offset from the first
+        function strokeSketch() {
+            ctx.stroke();
+            ctx.save();
+            ctx.globalAlpha *= 0.35;
+            ctx.translate(0.8, -0.6);
+            ctx.stroke();
+            ctx.restore();
+        }
+
         function drawScene() {
             var sunI = weatherIntensity("sunny"), snowI = weatherIntensity("snowy"), rainI = weatherIntensity("rainy");
 
@@ -608,12 +634,16 @@
             drawPineLayer(0.75, 170, 0.55, 60, 105);
             ctx.globalAlpha = 1;
 
-            // ground line + details
+            // ground line + details (wobbly polyline, jitter tied to world position)
             ctx.strokeStyle = COL.line;
             ctx.globalAlpha = 0.9;
             ctx.beginPath();
-            ctx.moveTo(0, groundY + 0.5); ctx.lineTo(W, groundY + 0.5);
-            ctx.stroke();
+            var gseg = 26;
+            for (var gg = -gseg; gg <= W + gseg; gg += gseg) {
+                var gyj = groundY + J(Math.floor((dist + gg) / gseg) * 3) * 1.6;
+                if (gg === -gseg) ctx.moveTo(gg, gyj); else ctx.lineTo(gg, gyj);
+            }
+            strokeSketch();
             ctx.strokeStyle = COL.faint;
             ctx.beginPath();
             var slot = 30, goff = dist % slot;
@@ -680,167 +710,280 @@
                 if (hv < minHash) continue;
                 var px = i * slotP - off + hash(id * 3.3) * slotP * 0.5;
                 var ph = hMin + hash(id * 5.9) * (hMax - hMin);
-                pineShape(px, groundY, ph);
+                pineShape(px, groundY, ph, id * 17);
             }
-            ctx.stroke();
+            strokeSketch();
         }
-        function pineShape(x, by, h) {
-            ctx.moveTo(x, by); ctx.lineTo(x, by - h * 0.22);
+        function pineShape(x, by, h, sd) {
+            // slightly wavy trunk
+            skMove(x, by, sd);
+            skLine(x + J(sd + 9) * 2, by - h * 0.24, sd + 2);
+            // three tiers of drooping spruce branches
             for (var i = 0; i < 3; i++) {
-                var ty = by - h * (0.18 + 0.26 * i);
-                var tw = h * (0.34 - 0.09 * i);
-                ctx.moveTo(x - tw, ty); ctx.lineTo(x, ty - h * 0.32); ctx.lineTo(x + tw, ty);
+                var ty = by - h * (0.16 + 0.26 * i);
+                var tw = h * (0.36 - 0.10 * i);
+                skMove(x - tw, ty, sd + i * 4 + 10);
+                ctx.quadraticCurveTo(x - tw * 0.4, ty - h * 0.16, x, ty - h * 0.34);
+                ctx.quadraticCurveTo(x + tw * 0.4, ty - h * 0.16, x + tw, ty);
+                skLine(x - tw - 1, ty + 5, sd + i * 4 + 20);   // drooping tips
+                skMove(x + tw, ty, sd + i * 4 + 22);
+                skLine(x + tw + 1, ty + 5, sd + i * 4 + 24);
             }
         }
 
         function drawObstacle(o, sx, snowI) {
             ctx.strokeStyle = COL.line;
             ctx.lineWidth = 1.5;
+            var s = o.seedN || 0;
             ctx.beginPath();
             if (o.kind === "log") {
-                var y0 = groundY - o.h;
-                ctx.rect(sx - o.w / 2, y0, o.w, o.h);
-                ctx.moveTo(sx - o.w / 2 + 6, y0 + 4); ctx.lineTo(sx - o.w / 2 + 6, groundY - 4);
-                if (snowI > 0.3) { ctx.moveTo(sx - o.w / 2 + 3, y0 - 2); ctx.lineTo(sx + o.w / 2 - 3, y0 - 2); }
+                var y0 = groundY - o.h, l = sx - o.w / 2, r2 = sx + o.w / 2;
+                skMove(l, y0, s);
+                skLine(r2, y0, s + 2); skLine(r2, groundY, s + 4); skLine(l, groundY, s + 6); skLine(l, y0, s + 8);
+                skMove(l + 7, y0 + 4, s + 10); skLine(l + 7, groundY - 4, s + 12);          // bark cut
+                skMove(l + 12, y0 + o.h * 0.45, s + 14); skLine(l + o.w * 0.45, y0 + o.h * 0.45, s + 16);
+                if (snowI > 0.3) { skMove(l + 3, y0 - 3, s + 18); skLine(r2 - 3, y0 - 2, s + 20); }
             } else if (o.kind === "rock") {
                 var w2 = o.w / 2, h2 = o.h;
-                ctx.moveTo(sx - w2, groundY);
-                ctx.lineTo(sx - w2 * 0.6, groundY - h2 * 0.85);
-                ctx.lineTo(sx + w2 * 0.1, groundY - h2);
-                ctx.lineTo(sx + w2 * 0.8, groundY - h2 * 0.6);
-                ctx.lineTo(sx + w2, groundY);
+                skMove(sx - w2, groundY, s);
+                skLine(sx - w2 * 0.6, groundY - h2 * 0.85, s + 2);
+                skLine(sx + w2 * 0.1, groundY - h2, s + 4);
+                skLine(sx + w2 * 0.8, groundY - h2 * 0.6, s + 6);
+                skLine(sx + w2, groundY, s + 8);
+                skMove(sx - w2 * 0.2, groundY - h2 * 0.55, s + 10);                          // facet line
+                skLine(sx + w2 * 0.3, groundY - h2 * 0.35, s + 12);
             } else if (o.kind === "stump") {
-                ctx.moveTo(sx - 13, groundY); ctx.lineTo(sx - 10, groundY - o.h);
-                ctx.lineTo(sx + 10, groundY - o.h); ctx.lineTo(sx + 13, groundY);
-                ctx.moveTo(sx - 6, groundY - o.h + 5); ctx.arc(sx, groundY - o.h + 5, 5, Math.PI, 0);
+                skMove(sx - 13, groundY, s); skLine(sx - 10, groundY - o.h, s + 2);
+                skLine(sx + 10, groundY - o.h, s + 4); skLine(sx + 13, groundY, s + 6);
+                ctx.moveTo(sx + 5, groundY - o.h + 5); ctx.arc(sx, groundY - o.h + 5, 5, 0, Math.PI);  // ring
+                skMove(sx - 11, groundY - o.h * 0.5, s + 8); skLine(sx - 8, groundY - o.h * 0.5, s + 10);
+                skMove(sx + 8, groundY - o.h * 0.62, s + 12); skLine(sx + 11, groundY - o.h * 0.62, s + 14);
             } else if (o.kind === "branch" || o.kind === "icicle") {
                 var ty = groundY - o.top;
                 if (o.kind === "branch") {
-                    ctx.moveTo(sx - o.w / 2, ty + o.h / 2); ctx.lineTo(sx + o.w / 2, ty + o.h / 2);
+                    skMove(sx - o.w / 2, ty + o.h / 2, s);
+                    skLine(sx + o.w / 2, ty + o.h / 2, s + 2);
                     for (var bi = 0; bi < 4; bi++) {
                         var bx = sx - o.w / 2 + o.w * (0.15 + 0.23 * bi);
-                        ctx.moveTo(bx, ty + o.h / 2); ctx.lineTo(bx + 4, ty + o.h / 2 + 8);
+                        skMove(bx, ty + o.h / 2, s + 4 + bi * 2); skLine(bx + 4, ty + o.h / 2 + 8, s + 5 + bi * 2);
                     }
                     // trunk stub anchoring it to the top of the frame
-                    ctx.moveTo(sx + o.w / 2, ty + o.h / 2); ctx.lineTo(sx + o.w / 2 + 10, 0);
+                    skMove(sx + o.w / 2, ty + o.h / 2, s + 14); skLine(sx + o.w / 2 + 10, 0, s + 16);
                 } else {
+                    skMove(sx - o.w / 2, ty, s); skLine(sx + o.w / 2, ty, s + 2);
                     for (var ii = 0; ii < 4; ii++) {
                         var ix = sx - o.w / 2 + o.w * (ii + 0.5) / 4;
-                        ctx.moveTo(ix - 5, ty); ctx.lineTo(ix, ty + o.h); ctx.lineTo(ix + 5, ty);
+                        skMove(ix - 5, ty, s + 4 + ii * 3); skLine(ix, ty + o.h, s + 5 + ii * 3);
+                        skLine(ix + 5, ty, s + 6 + ii * 3);
                     }
-                    ctx.moveTo(sx - o.w / 2, ty); ctx.lineTo(sx + o.w / 2, ty);
                 }
             } else if (o.kind === "drift") {
-                ctx.moveTo(sx - o.w / 2, groundY);
+                skMove(sx - o.w / 2, groundY, s);
                 ctx.quadraticCurveTo(sx - o.w * 0.2, groundY - o.h * 1.2, sx + o.w * 0.1, groundY - o.h);
                 ctx.quadraticCurveTo(sx + o.w * 0.35, groundY - o.h * 0.6, sx + o.w / 2, groundY);
+                skMove(sx - o.w * 0.15, groundY - o.h * 0.55, s + 6);   // snow contour tick
+                skLine(sx + o.w * 0.05, groundY - o.h * 0.62, s + 8);
             } else if (o.kind === "puddle") {
                 ctx.ellipse(sx, groundY - 2, o.w / 2, 5, 0, 0, 6.283);
-                ctx.moveTo(sx - o.w * 0.2, groundY - 4); ctx.lineTo(sx - o.w * 0.05, groundY - 4);
+                skMove(sx - o.w * 0.2, groundY - 4, s); skLine(sx - o.w * 0.05, groundY - 4, s + 2);
+                skMove(sx + o.w * 0.08, groundY - 1, s + 4); skLine(sx + o.w * 0.22, groundY - 1, s + 6);
             }
-            ctx.stroke();
+            strokeSketch();
             ctx.lineWidth = 1;
         }
 
         // ---- actors -------------------------------------------------------------
+        // The fox is drawn as a sketched animal: closed body contour, two-joint
+        // legs with paw ticks, a bushy double-curve tail, wedge head with ears
+        // and an eye dot. Far-side legs are drawn faintly behind the body.
         function drawFox() {
             var x = fox.x, fy = groundY - fox.y;
-            if (fox.invT > 0 && ((t * 14) | 0) % 2 === 0) ctx.globalAlpha = 0.35;
+            var blink = fox.invT > 0 && ((t * 14) | 0) % 2 === 0;
+            if (blink) ctx.globalAlpha = 0.35;
             ctx.strokeStyle = COL.fox;
             ctx.lineWidth = 1.7;
             ctx.lineJoin = "round"; ctx.lineCap = "round";
-            ctx.beginPath();
+
+            var ph = t * 15;
             if (fox.rollT > 0) {
-                var r = 14, a = t * 16;
-                ctx.arc(x, fy - r, r, 0, 6.283);
-                ctx.moveTo(x, fy - r);
-                ctx.lineTo(x + Math.cos(a) * r, fy - r + Math.sin(a) * r);
-                ctx.moveTo(x + Math.cos(a + 2.1) * r * 0.6, fy - r + Math.sin(a + 2.1) * r * 0.6);
-                ctx.lineTo(x + Math.cos(a + 2.1) * r, fy - r + Math.sin(a + 2.1) * r);
+                // ball: open circle (sketch gap), ears poking out, motion arcs behind
+                var r = 13, cy0 = fy - r;
+                ctx.beginPath();
+                ctx.arc(x, cy0, r, 0.25, 5.65);
+                ctx.moveTo(x + 3, cy0 - r + 1); ctx.lineTo(x + 6, cy0 - r - 5);    // ear
+                ctx.moveTo(x + 8, cy0 - r + 3); ctx.lineTo(x + 11, cy0 - r - 3);   // ear 2
+                strokeSketch();
+                ctx.beginPath();
+                ctx.globalAlpha *= 0.5;
+                ctx.arc(x - r - 4, cy0, r * 0.8, 2.6, 3.9);
+                ctx.moveTo(x - r - 9 + r * 0.6, cy0 + 2);
+                ctx.arc(x - r - 9, cy0 + 2, r * 0.6, 2.7, 3.8);
+                ctx.stroke();
             } else if (fox.duck) {
-                // slide: long low body, legs stretched back, ears back
-                ctx.moveTo(x - 20, fy - 8);
-                ctx.quadraticCurveTo(x - 4, fy - 20, x + 12, fy - 16);      // back
-                ctx.lineTo(x + 22, fy - 12);                                  // snout
-                ctx.moveTo(x + 12, fy - 16); ctx.lineTo(x + 14, fy - 22);     // ear back
-                ctx.moveTo(x - 20, fy - 8); ctx.lineTo(x - 30, fy - 12);      // tail trailing
-                ctx.moveTo(x - 14, fy - 8); ctx.lineTo(x - 22, fy - 1);       // legs back
-                ctx.moveTo(x - 6, fy - 9); ctx.lineTo(x - 14, fy - 2);
-                // dust puffs
-                ctx.moveTo(x - 30, fy - 3); ctx.lineTo(x - 34, fy - 3);
-                ctx.moveTo(x - 26, fy - 6); ctx.lineTo(x - 31, fy - 6);
+                // slide: long low body, head low, ears swept back, legs stretched out
+                var s = 40;
+                ctx.beginPath();
+                skMove(x - 22, fy - 7, s);
+                skQuad(x - 8, fy - 17, x + 10, fy - 13, s + 4);       // back
+                skLine(x + 24, fy - 9, s + 8);                        // down the neck to the nose
+                skLine(x + 12, fy - 5, s + 10);                       // muzzle underside
+                skLine(x + 2, fy - 6, s + 12);                        // jaw back into the body
+                skMove(x + 12, fy - 13, s + 14); skLine(x + 6, fy - 19, s + 16);   // swept ears
+                skMove(x + 16, fy - 12, s + 18); skLine(x + 11, fy - 18, s + 20);
+                ctx.moveTo(x + 17.9, fy - 10); ctx.arc(x + 17, fy - 10, 0.9, 0, 6.283);  // eye
+                skMove(x - 22, fy - 7, s + 22);                       // tail trailing flat
+                skQuad(x - 32, fy - 9, x - 40, fy - 5, s + 26);
+                skQuad(x - 33, fy - 3, x - 21, fy - 3, s + 30);
+                skMove(x - 12, fy - 5, s + 34);                       // legs stretched back
+                skLine(x - 24, fy - 1, s + 36); skLine(x - 27, fy - 1, s + 38);    // paw
+                skMove(x - 4, fy - 5, s + 40);
+                skLine(x - 16, fy - 1, s + 42); skLine(x - 19, fy - 1, s + 44);    // paw
+                strokeSketch();
+                ctx.beginPath();                                      // speed/dust ticks
+                ctx.globalAlpha *= 0.6;
+                line(x - 34, fy - 4, x - 40, fy - 4); line(x - 30, fy - 8, x - 37, fy - 8);
+                ctx.stroke();
             } else {
-                // run / jump cycle
-                var ph = t * 15;
                 var bob = fox.onGround ? Math.sin(ph * 2) * 1.5 : 0;
-                var by = fy - 30 + bob;                       // body line height
-                ctx.moveTo(x - 14, by + 2);
-                ctx.quadraticCurveTo(x, by - 6, x + 12, by - 2);   // back
-                ctx.moveTo(x - 12, by + 6);
-                ctx.quadraticCurveTo(x, by + 9, x + 12, by + 4);   // belly
-                // head + snout + ears
-                ctx.moveTo(x + 12, by - 2); ctx.lineTo(x + 22, by - 4);   // to snout
-                ctx.lineTo(x + 14, by + 3);
-                ctx.moveTo(x + 13, by - 3); ctx.lineTo(x + 12, by - 10);  // ear
-                ctx.moveTo(x + 17, by - 4); ctx.lineTo(x + 17, by - 10);  // ear 2
-                // tail: big brush, sways
-                var sway = Math.sin(t * 9) * 4 - (fox.onGround ? 0 : 6);
-                ctx.moveTo(x - 14, by + 1);
-                ctx.quadraticCurveTo(x - 26, by - 6 + sway, x - 32, by - 14 + sway);
-                // legs
-                if (fox.onGround) {
-                    var l1 = Math.sin(ph) * 8, l2 = Math.sin(ph + Math.PI) * 8;
-                    ctx.moveTo(x + 8, by + 4); ctx.lineTo(x + 8 + l1 * 0.6, fy);       // front A
-                    ctx.moveTo(x + 11, by + 4); ctx.lineTo(x + 11 + l2 * 0.6, fy);      // front B
-                    ctx.moveTo(x - 9, by + 6); ctx.lineTo(x - 9 + l2 * 0.6, fy);        // back A
-                    ctx.moveTo(x - 12, by + 6); ctx.lineTo(x - 12 + l1 * 0.6, fy);      // back B
-                } else {
-                    // tucked
-                    ctx.moveTo(x + 9, by + 4); ctx.lineTo(x + 14, by + 9);
-                    ctx.moveTo(x - 9, by + 6); ctx.lineTo(x - 4, by + 11);
-                }
+                var by = fy - 30 + bob;
+                var s2 = 60;
+                var f1 = Math.sin(ph), f2 = Math.sin(ph + Math.PI);
+                // far legs first, fainter
+                ctx.beginPath();
+                ctx.globalAlpha *= 0.55;
+                foxLegs(x, by, fy, f2, f1, true);
+                ctx.stroke();
+                ctx.globalAlpha = blink ? 0.35 : 1;
+                // body contour: back, chest, belly, rump
+                ctx.beginPath();
+                skMove(x - 15, by + 3, s2);
+                skQuad(x - 2, by - 6, x + 12, by - 3, s2 + 4);
+                skQuad(x + 16, by - 2, x + 15, by + 3, s2 + 8);
+                skQuad(x + 2, by + 11, x - 12, by + 9, s2 + 12);
+                skQuad(x - 17, by + 8, x - 15, by + 3, s2 + 16);
+                skMove(x - 6, by - 4, s2 + 18); skLine(x - 8, by - 8, s2 + 20);    // back fur ticks
+                skMove(x + 2, by - 5, s2 + 22); skLine(x + 1, by - 9, s2 + 24);
+                // neck + wedge head
+                skMove(x + 12, by - 3, s2 + 26); skLine(x + 19, by - 8, s2 + 28);  // nape
+                skLine(x + 30, by - 2, s2 + 30);                                   // muzzle to nose
+                skLine(x + 20, by + 2, s2 + 32);                                   // muzzle underside
+                skLine(x + 15, by + 2, s2 + 34);                                   // jaw to cheek
+                // ears
+                skMove(x + 15, by - 8, s2 + 36); skLine(x + 15, by - 16, s2 + 38);
+                skLine(x + 19, by - 9, s2 + 40);
+                skMove(x + 19, by - 9, s2 + 42); skLine(x + 21, by - 15, s2 + 44);
+                skLine(x + 23, by - 6, s2 + 46);
+                // eye
+                ctx.moveTo(x + 22.9, by - 5); ctx.arc(x + 22, by - 5, 0.9, 0, 6.283);
+                // tail: bushy double curve with fur ticks
+                var sway = Math.sin(t * 9) * 4 - (fox.onGround ? 0 : 7);
+                skMove(x - 15, by + 2, s2 + 48);
+                skQuad(x - 28, by - 6 + sway, x - 37, by - 15 + sway, s2 + 52);    // top edge
+                skQuad(x - 39, by - 10 + sway, x - 34, by - 6 + sway, s2 + 56);    // tip
+                skQuad(x - 26, by + 2 + sway * 0.6, x - 13, by + 8, s2 + 60);      // bottom edge
+                skMove(x - 30, by - 8 + sway, s2 + 64); skLine(x - 33, by - 12 + sway, s2 + 66);
+                skMove(x - 24, by - 3 + sway, s2 + 68); skLine(x - 27, by - 7 + sway, s2 + 70);
+                strokeSketch();
+                // near legs on top
+                ctx.beginPath();
+                foxLegs(x, by, fy, f1, f2, false);
+                strokeSketch();
             }
-            ctx.stroke();
             ctx.lineWidth = 1;
             ctx.globalAlpha = 1;
+        }
+        // two-joint legs: front pair driven by phase a, back pair by phase b
+        function foxLegs(x, by, fy, a, b, far) {
+            var s = far ? 200 : 300;
+            if (fox.onGround) {
+                var fk = a * 7, fp = a * 11;
+                skMove(x + 9, by + 8, s); skLine(x + 9 + fk, by + 16, s + 2); skLine(x + 9 + fp, fy, s + 4);
+                skLine(x + 12 + fp, fy, s + 6);                                   // paw
+                var bk = b * 7, bp = b * 11;
+                skMove(x - 10, by + 8, s + 8); skLine(x - 10 + bk, by + 16, s + 10); skLine(x - 10 + bp, fy, s + 12);
+                skLine(x - 7 + bp, fy, s + 14);                                   // paw
+            } else {
+                // tucked: front folded forward, hind legs folded back
+                skMove(x + 9, by + 8, s); skLine(x + 15, by + 12, s + 2); skLine(x + 11, by + 16, s + 4);
+                skMove(x - 9, by + 9, s + 8); skLine(x - 15, by + 13, s + 10); skLine(x - 10, by + 17, s + 12);
+            }
         }
 
         function drawWolf() {
             // wolf sits behind the fox; distance encodes danger
             var wx = fox.x - (46 + wolfGap * 190);
-            if (wx < -80) return;
+            if (wx < -90) return;
             var wy = groundY;
             var close = 1 - wolfGap;
-            var scale = 1.15 + close * 0.15;
+            var sc = 1.2 + close * 0.15;
             var ph = t * 17;
-            ctx.strokeStyle = COL.wolf;
-            if (close > 0.55) ctx.strokeStyle = COL.danger;
+            ctx.strokeStyle = close > 0.55 ? COL.danger : COL.wolf;
             ctx.globalAlpha = 0.45 + close * 0.55;
             ctx.lineWidth = 1.7;
+            ctx.lineJoin = "round"; ctx.lineCap = "round";
+            var by = wy - 36 * sc;
+            var s = 500;
+            // far legs, fainter
             ctx.beginPath();
-            var by = wy - 34 * scale;
-            ctx.moveTo(wx - 16 * scale, by + 2);
-            ctx.quadraticCurveTo(wx, by - 5 * scale, wx + 14 * scale, by - 1);
-            ctx.moveTo(wx - 14 * scale, by + 7 * scale);
-            ctx.quadraticCurveTo(wx, by + 10 * scale, wx + 14 * scale, by + 5 * scale);
-            // long muzzle aimed at the fox
-            ctx.moveTo(wx + 14 * scale, by - 1); ctx.lineTo(wx + 27 * scale, by + 1);
-            ctx.lineTo(wx + 16 * scale, by + 5 * scale);
-            ctx.moveTo(wx + 15 * scale, by - 2); ctx.lineTo(wx + 14 * scale, by - 9 * scale);  // ears flat
-            ctx.moveTo(wx + 19 * scale, by - 1); ctx.lineTo(wx + 20 * scale, by - 8 * scale);
-            // eye tick when close
-            if (close > 0.4) { ctx.moveTo(wx + 20 * scale, by + 1); ctx.lineTo(wx + 22 * scale, by + 1); }
-            // tail low
-            ctx.moveTo(wx - 16 * scale, by + 2); ctx.lineTo(wx - 28 * scale, by + 8 * scale);
-            // legs churning
-            var l1 = Math.sin(ph) * 10 * scale, l2 = Math.sin(ph + Math.PI) * 10 * scale;
-            ctx.moveTo(wx + 10 * scale, by + 5 * scale); ctx.lineTo(wx + 10 * scale + l1 * 0.7, wy);
-            ctx.moveTo(wx + 13 * scale, by + 5 * scale); ctx.lineTo(wx + 13 * scale + l2 * 0.7, wy);
-            ctx.moveTo(wx - 10 * scale, by + 7 * scale); ctx.lineTo(wx - 10 * scale + l2 * 0.7, wy);
-            ctx.moveTo(wx - 13 * scale, by + 7 * scale); ctx.lineTo(wx - 13 * scale + l1 * 0.7, wy);
+            ctx.globalAlpha *= 0.6;
+            wolfLegs(wx, by, wy, sc, Math.sin(ph + Math.PI), Math.sin(ph), true);
             ctx.stroke();
+            ctx.globalAlpha = 0.45 + close * 0.55;
+            // body: long straight back, deep chest
+            ctx.beginPath();
+            skMove(wx - 18 * sc, by + 2, s);
+            skQuad(wx - 4 * sc, by - 5 * sc, wx + 14 * sc, by - 2, s + 4);
+            skQuad(wx + 19 * sc, by, wx + 17 * sc, by + 6, s + 8);                        // chest
+            skQuad(wx + 2 * sc, by + 12 * sc, wx - 14 * sc, by + 10 * sc, s + 12);        // belly
+            skQuad(wx - 20 * sc, by + 8 * sc, wx - 18 * sc, by + 2, s + 16);              // rump
+            if (close > 0.35) {                                                           // raised hackles
+                for (var hi = 0; hi < 4; hi++) {
+                    var hx = wx - 12 * sc + hi * 7 * sc;
+                    skMove(hx, by - 2, s + 20 + hi * 3);
+                    skLine(hx + 2 * sc, by - 7 * sc, s + 21 + hi * 3);
+                    skLine(hx + 4 * sc, by - 2, s + 22 + hi * 3);
+                }
+            }
+            // heavy head, long muzzle aimed at the fox
+            skMove(wx + 14 * sc, by - 2, s + 34);
+            skLine(wx + 22 * sc, by - 7 * sc, s + 36);                                    // brow
+            skLine(wx + 34 * sc, by - 1, s + 38);                                         // muzzle to nose
+            skLine(wx + 21 * sc, by + 4, s + 40);                                         // muzzle underside
+            skLine(wx + 17 * sc, by + 5, s + 42);                                         // jaw
+            if (close > 0.45) {                                                           // teeth ticks
+                skMove(wx + 27 * sc, by + 1.5, s + 44); skLine(wx + 28 * sc, by + 4, s + 45);
+                skMove(wx + 30 * sc, by + 0.5, s + 46); skLine(wx + 31 * sc, by + 3, s + 47);
+            }
+            // ears flat forward
+            skMove(wx + 18 * sc, by - 7 * sc, s + 48); skLine(wx + 25 * sc, by - 10 * sc, s + 50);
+            skLine(wx + 23 * sc, by - 5 * sc, s + 52);
+            skMove(wx + 15 * sc, by - 7 * sc, s + 54); skLine(wx + 21 * sc, by - 11 * sc, s + 56);
+            skLine(wx + 19 * sc, by - 5 * sc, s + 58);
+            // eye
+            ctx.moveTo(wx + 24.9 * sc, by - 3); ctx.arc(wx + 24 * sc, by - 3, 1, 0, 6.283);
+            // tail: straight and low, when fleeing it lifts slightly
+            skMove(wx - 18 * sc, by + 2, s + 60);
+            skQuad(wx - 28 * sc, by + 4 * sc, wx - 34 * sc, by + 10 * sc - close * 6, s + 64);
+            skQuad(wx - 27 * sc, by + 9 * sc, wx - 17 * sc, by + 7 * sc, s + 68);
+            strokeSketch();
+            // near legs
+            ctx.beginPath();
+            wolfLegs(wx, by, wy, sc, Math.sin(ph), Math.sin(ph + Math.PI), false);
+            strokeSketch();
             ctx.lineWidth = 1;
             ctx.globalAlpha = 1;
+        }
+        function wolfLegs(wx, by, wy, sc, a, b, far) {
+            var s = far ? 700 : 800;
+            var fk = a * 9 * sc, bp = b * 13 * sc;
+            skMove(wx + 11 * sc, by + 8 * sc, s);
+            skLine(wx + 11 * sc + a * 6 * sc, by + 17 * sc, s + 2);
+            skLine(wx + 11 * sc + fk, wy, s + 4);
+            skLine(wx + 14 * sc + fk, wy, s + 6);                                        // paw
+            skMove(wx - 12 * sc, by + 9 * sc, s + 8);
+            skLine(wx - 12 * sc + b * 6 * sc, by + 18 * sc, s + 10);
+            skLine(wx - 12 * sc + bp, wy, s + 12);
+            skLine(wx - 9 * sc + bp, wy, s + 14);                                        // paw
         }
 
         // ---- main loop -----------------------------------------------------------
@@ -853,6 +996,7 @@
 
             if (state === "running") update(dt);
             else t += dt;   // idle/over: keep the world gently alive
+            boil = (t * 8) | 0;
 
             // paint
             ctx.fillStyle = COL.theme;
