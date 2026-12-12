@@ -88,9 +88,6 @@ sections:
     title: "Student project demos"
     description: "One-minute app pitches from student teams in the Mobile Computing and MobiSocial courses."
     videos:
-      - id: qAgukJtbTuo
-        title: "Asteroid Shooter - Demo"
-        duration: "2:07"
       - id: oVuD8KQDnYk
         title: "WikiDRIVE"
         duration: "1:56"
@@ -346,6 +343,13 @@ sections:
       - id: dPw_J6S6lGw
         title: "MobiSocial'16: FamilyStalker"
         duration: "1:01"
+  - id: apps
+    title: "Apps"
+    description: "Demos of apps I built and shipped myself, like the co-op game I made with my son."
+    videos:
+      - id: qAgukJtbTuo
+        title: "Asteroid Shooter - Demo"
+        duration: "2:07"
   - id: fun
     title: "Miscellaneous"
     videos:

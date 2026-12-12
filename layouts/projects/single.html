@@ -26,6 +26,7 @@
                 <h3 class="project-name">
                     <a href="{{ $repo }}/{{ $proj.name }}" target="_blank" rel="noopener noreferrer">{{ $proj.title }}</a>
                 </h3>
+                {{- with $proj.image }}<img class="project-shot" src="{{ . }}" alt="" loading="lazy" width="800" height="500">{{ end }}
                 {{- with $proj.blurb }}<p class="project-blurb">{{ . }}</p>{{ end }}
                 <p class="project-meta">
                     <span class="project-lang">{{ $proj.lang }}</span>
@@ -34,8 +35,12 @@
                     {{- if $proj.archived }}<span class="project-sep" aria-hidden="true"> · </span><span class="project-archived">archived</span>{{ end }}
                     {{- if $proj.org }}<span class="project-sep" aria-hidden="true"> · </span><span class="project-org">AWAREframework org</span>{{ end }}
                 </p>
-                {{- with $proj.site }}
-                <p class="project-site"><a href="{{ . }}" target="_blank" rel="noopener noreferrer">project site</a></p>
+                {{- if or $proj.site $proj.flathub $proj.mastodon }}
+                <p class="project-site">
+                    {{- with $proj.site }}<a href="{{ . }}" target="_blank" rel="noopener noreferrer">project site</a>{{ end }}
+                    {{- with $proj.flathub }}{{ if $proj.site }}<span class="project-sep" aria-hidden="true"> · </span>{{ end }}<a href="{{ . }}" target="_blank" rel="noopener noreferrer">Download on Flathub</a>{{ end }}
+                    {{- with $proj.mastodon }}{{ if or $proj.site $proj.flathub }}<span class="project-sep" aria-hidden="true"> · </span>{{ end }}<a href="{{ . }}" target="_blank" rel="noopener noreferrer me">Mastodon post</a>{{ end }}
+                </p>
                 {{- end }}
             </article>
             {{- end }}
@@ -112,6 +117,14 @@
     .project-blurb {
         font-size: 14px;
         margin: 0 0 8px;
+    }
+    .project-shot {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        margin: 2px 0 10px;
     }
     .project-meta {
         font-size: 13px;

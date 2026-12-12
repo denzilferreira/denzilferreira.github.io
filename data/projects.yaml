@@ -163,15 +163,26 @@ sections:
         lang: Java
         years: "2015"
 
-  - id: tools
-    title: "Desktop tools"
-    description: "Standalone tools I write for my own workflow and open-source in case they are useful to someone else."
+  - id: apps
+    title: "Apps"
+    description: "Apps I build for my own workflow or for fun with my son, open-sourced and shipped to Linux users."
     projects:
       - name: Transcriber
         title: "Transcriber"
-        blurb: "Meeting transcription and notes for Linux: captures audio through PipeWire, transcribes via any OpenAI-compatible API, and drafts notes live while the meeting runs."
+        blurb: "Meeting transcription and notes for Linux: captures audio through PipeWire, transcribes via any OpenAI-compatible API, and drafts notes live while the meeting runs, without inviting an AI bot into the call or sending audio to someone else's cloud."
         lang: Rust
         years: "2026"
+        image: /images/apps/transcriber.jpg
+        mastodon: https://techhub.social/@denzilferreira/117735975316910968
+      - name: asteroid_shooter
+        title: "Asteroid Shooter"
+        blurb: "Co-op asteroid survival game I built with my 12-year-old as a vibe-coding exercise, learning Python and Pygame together. Two players on one keyboard or with two gamepads: 120 seconds, whoever destroys more asteroids wins. Shipped on Flathub and featured in We ❤️ Games."
+        lang: Python
+        years: "2025"
+        stars: 2
+        flathub: https://flathub.org/apps/io.github.denzilferreira.asteroid_shooter
+        image: /images/apps/asteroid-shooter.jpg
+        mastodon: https://techhub.social/@denzilferreira/114767327639308404
 
 languages:
   - name: Java
