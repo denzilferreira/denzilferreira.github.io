@@ -3,12 +3,38 @@
     <header class="cve-header">
         <h1>{{ .Title }}</h1>
         <p class="cve-intro">Freshly published CVEs for the platforms I work on, fetched live from your
-            browser &mdash; no build step, no server. Sources:
+            browser &mdash; no build step, no server. The charts are the filters: click a bar, slice or tile to
+            narrow the list. Sources:
             <a href="https://nvd.nist.gov/developer" target="_blank" rel="noopener">NVD API 2.0</a>
             (product-matched via CPE) and the
             <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA KEV catalog</a>
             for exploitation flags.</p>
     </header>
+
+    <section class="cve-dash" aria-label="CVE overview dashboard">
+        <div class="cve-tiles" id="cve-tiles"></div>
+        <div class="cve-card cve-card-timeline">
+            <h2 class="cve-card-title">Publications per day <span class="cve-card-sub">click a bar to zoom to that day</span></h2>
+            <div class="cve-chart-wrap">
+                <svg id="cve-timeline" viewBox="0 0 760 236" role="img"
+                    aria-label="Bar chart of CVE publications per day, stacked by severity"></svg>
+                <div class="cve-tip" id="cve-tip" hidden></div>
+            </div>
+            <div class="cve-legend" id="cve-legend"></div>
+        </div>
+        <div class="cve-side">
+            <div class="cve-card">
+                <h2 class="cve-card-title">By product <span class="cve-card-sub">click to filter</span></h2>
+                <svg id="cve-donut" class="cve-donut" viewBox="0 0 200 130" role="img"
+                    aria-label="Donut chart of CVEs by product"></svg>
+                <div class="cve-donut-legend" id="cve-donut-legend"></div>
+            </div>
+            <div class="cve-card">
+                <h2 class="cve-card-title">By severity <span class="cve-card-sub">click to filter</span></h2>
+                <div id="cve-sevbars"></div>
+            </div>
+        </div>
+    </section>
 
     <div class="cve-toolbar" role="region" aria-label="CVE filters">
         <div class="cve-filters">
@@ -58,9 +84,9 @@
         </div>
     </div>
 
-    <p class="cve-status" id="cve-status" aria-live="polite">Loading&hellip;</p>
+    <div class="cve-chips" id="cve-chips"></div>
 
-    <div class="cve-stats" id="cve-stats" aria-label="Summary of the CVEs shown"></div>
+    <p class="cve-status" id="cve-status" aria-live="polite">Loading&hellip;</p>
 
     <div id="cve-list" class="cve-list"></div>
 
@@ -82,6 +108,293 @@
     .cve-intro {
         color: var(--secondary);
     }
+
+    /* ---- dashboard grid ---- */
+    .cve-dash {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        gap: 12px;
+        margin-top: 18px;
+    }
+    .cve-tiles {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+    .cve-side {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+    }
+    .cve-card {
+        background: var(--entry);
+        border-radius: var(--radius);
+        padding: 12px 16px 14px;
+        min-width: 0;
+    }
+    .cve-card-title {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .07em;
+        color: var(--secondary);
+        margin: 0 0 10px;
+    }
+    .cve-card-sub {
+        font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 11px;
+        opacity: .75;
+    }
+
+    /* stat tiles: clickable quick filters */
+    .cve-tile {
+        background: var(--entry);
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        text-align: left;
+        font: inherit;
+        color: var(--secondary);
+        font-size: 12px;
+        cursor: default;
+    }
+    .cve-tile b {
+        display: block;
+        font-size: 24px;
+        line-height: 1.15;
+        color: var(--primary);
+        font-variant-numeric: tabular-nums;
+    }
+    .cve-tile.filter {
+        cursor: pointer;
+        transition: border-color .15s ease;
+    }
+    .cve-tile.filter:hover {
+        border-color: var(--border);
+    }
+    .cve-tile.on {
+        border-color: var(--accent);
+    }
+    .cve-tile-t-crit b { color: #e5534b; }
+    .cve-tile-t-high b  { color: #f0883e; }
+    .cve-tile-t-kev b   { color: #e5534b; }
+
+    /* timeline */
+    .cve-chart-wrap {
+        position: relative;
+    }
+    #cve-timeline {
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+    #cve-timeline .tl-grid {
+        stroke: var(--border);
+        stroke-width: 1;
+    }
+    #cve-timeline .tl-axis-text,
+    #cve-timeline .tl-day-label {
+        fill: var(--secondary);
+        font-size: 10px;
+    }
+    #cve-timeline .tl-hit {
+        fill: transparent;
+        cursor: pointer;
+    }
+    #cve-timeline .tl-col-bg {
+        fill: var(--primary);
+        opacity: 0;
+    }
+    #cve-timeline .tl-hit:hover + .tl-col-bg,
+    #cve-timeline .tl-col-bg.sel {
+        opacity: .07;
+    }
+    .cve-tip {
+        position: absolute;
+        z-index: 5;
+        pointer-events: none;
+        background: var(--theme);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 7px 10px;
+        font-size: 12px;
+        color: var(--primary);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+        white-space: nowrap;
+    }
+    .cve-tip .tip-sev {
+        color: var(--secondary);
+    }
+    .cve-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--secondary);
+    }
+    .cve-legend span::before {
+        content: "";
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        margin-right: 5px;
+        background: var(--sw);
+    }
+
+    /* donut */
+    .cve-donut {
+        width: 100%;
+        max-width: 200px;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+    }
+    .cve-donut path {
+        cursor: pointer;
+        stroke: var(--entry);
+        stroke-width: 1.5;
+    }
+    .cve-donut .donut-slice.off {
+        opacity: .28;
+    }
+    .cve-donut .donut-total {
+        fill: var(--primary);
+        font-size: 22px;
+        font-weight: 700;
+        text-anchor: middle;
+    }
+    .cve-donut .donut-cap {
+        fill: var(--secondary);
+        font-size: 9px;
+        text-anchor: middle;
+        letter-spacing: .08em;
+    }
+    .cve-donut-legend {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 6px;
+    }
+    .donut-key {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: none;
+        border: none;
+        padding: 2px 4px;
+        border-radius: 4px;
+        font: inherit;
+        font-size: 13px;
+        color: var(--primary);
+        cursor: pointer;
+        text-align: left;
+    }
+    .donut-key:hover {
+        background: color-mix(in srgb, var(--primary) 8%, transparent);
+    }
+    .donut-key.on {
+        outline: 1px solid var(--accent);
+    }
+    .donut-key i {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: var(--sw);
+        flex: none;
+    }
+    .donut-key .donut-n {
+        margin-left: auto;
+        color: var(--secondary);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* severity bars */
+    .sevbar {
+        display: grid;
+        grid-template-columns: 62px 1fr 34px;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        background: none;
+        border: none;
+        border-radius: 4px;
+        padding: 3px 4px;
+        font: inherit;
+        font-size: 12px;
+        color: var(--primary);
+        cursor: pointer;
+        text-align: left;
+    }
+    .sevbar:hover {
+        background: color-mix(in srgb, var(--primary) 8%, transparent);
+    }
+    .sevbar.on {
+        outline: 1px solid var(--accent);
+    }
+    .sevbar-track {
+        height: 8px;
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--primary) 7%, transparent);
+        overflow: hidden;
+    }
+    .sevbar-fill {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
+        background: var(--sw);
+    }
+    .sevbar b {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* filter chips */
+    .cve-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+    }
+    .cve-chips:empty {
+        margin-top: 0;
+    }
+    .cve-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--entry);
+        border: 1px solid var(--accent);
+        color: var(--primary);
+        border-radius: 999px;
+        padding: 3px 10px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+    }
+    .cve-chip::after {
+        content: "×";
+        font-size: 14px;
+        line-height: 1;
+        color: var(--secondary);
+    }
+    .cve-chip:hover::after {
+        color: var(--accent);
+    }
+    .cve-chip.clear {
+        border-color: var(--border);
+        color: var(--secondary);
+    }
+    .cve-chip.clear::after {
+        content: none;
+    }
+
+    /* ---- toolbar + list ---- */
     .cve-toolbar {
         display: flex;
         flex-wrap: wrap;
@@ -91,7 +404,7 @@
         background: var(--entry);
         border-radius: var(--radius);
         padding: 12px 16px;
-        margin-top: 18px;
+        margin-top: 12px;
     }
     .cve-filters {
         display: flex;
@@ -161,31 +474,9 @@
     .cve-status {
         color: var(--secondary);
         font-size: 13px;
-        margin: 14px 2px 8px;
+        margin: 12px 2px 8px;
     }
     .cve-status.cve-error {
-        color: #e5534b;
-    }
-    .cve-stats {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-bottom: 14px;
-    }
-    .cve-stat {
-        background: var(--entry);
-        border-radius: var(--radius);
-        padding: 8px 14px;
-        font-size: 13px;
-        color: var(--secondary);
-    }
-    .cve-stat b {
-        display: block;
-        font-size: 20px;
-        color: var(--primary);
-        font-variant-numeric: tabular-nums;
-    }
-    .cve-stat.cve-stat-kev b {
         color: #e5534b;
     }
     .cve-list {
@@ -277,6 +568,14 @@
         font-size: 12px;
         margin-top: 18px;
     }
+    @media (max-width: 800px) {
+        .cve-dash {
+            grid-template-columns: 1fr;
+        }
+        .cve-tiles {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
     @media (max-width: 600px) {
         .cve-tools {
             width: 100%;
@@ -295,14 +594,18 @@
     // Live CVE dashboard: NVD API 2.0 (CPE product match) + CISA KEV mirror.
     // Both are CORS-enabled; results cached in localStorage (1 h) because NVD
     // allows only ~5 requests per 30 s per client without an API key.
+    // The charts act as crossfilters: each plot shows the data filtered by
+    // every dimension except its own, and clicking a mark sets that filter.
     (function () {
         "use strict";
         var NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0";
         var KEV_URL = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json";
         var PRODUCTS = [
-            { key: "linux", label: "Linux kernel", match: "cpe:2.3:o:linux:linux_kernel" },
-            { key: "android", label: "Android", match: "cpe:2.3:o:google:android" }
+            { key: "linux", label: "Linux kernel", match: "cpe:2.3:o:linux:linux_kernel", color: "var(--accent)" },
+            { key: "android", label: "Android", match: "cpe:2.3:o:google:android", color: "#a37ee0" }
         ];
+        var SEV_ORDER = ["critical", "high", "medium", "low", "none"];
+        var SEV_COLOR = { critical: "#e5534b", high: "#f0883e", medium: "#d4a72c", low: "#57ab5a", none: "#6e7681" };
         var MAX_DAYS = 90;            // fetched window; the 7/30 filters slice it client-side
         var CACHE_KEY = "cve-dash-v1";
         var CACHE_TTL = 60 * 60 * 1000;   // reuse cache for 1 h
@@ -311,6 +614,7 @@
 
         var state = {
             days: 30, product: "all", sev: "all", kevOnly: false, q: "", sort: "published",
+            day: "",                                    // "YYYY-MM-DD" when a bar is clicked
             items: [], kev: {}, fetchedAt: 0, stale: false, loading: false, error: ""
         };
 
@@ -318,7 +622,10 @@
         var els = {
             days: $("cve-days"), product: $("cve-product"), sev: $("cve-sev"),
             sort: $("cve-sort"), kevOnly: $("cve-kev-only"), search: $("cve-search"),
-            refresh: $("cve-refresh"), status: $("cve-status"), stats: $("cve-stats"), list: $("cve-list")
+            refresh: $("cve-refresh"), status: $("cve-status"), list: $("cve-list"),
+            tiles: $("cve-tiles"), timeline: $("cve-timeline"), tip: $("cve-tip"),
+            legend: $("cve-legend"), donut: $("cve-donut"), donutLegend: $("cve-donut-legend"),
+            sevbars: $("cve-sevbars"), chips: $("cve-chips")
         };
 
         function esc(s) {
@@ -334,6 +641,16 @@
             if (s < 86400) return Math.round(s / 3600) + "h ago";
             if (s < 604800) return Math.round(s / 86400) + "d ago";
             return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        }
+
+        // NVD timestamps are UTC without a zone suffix; parse correctly, bucket locally
+        function parseDate(iso) { return new Date(/Z|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + "Z"); }
+        function toKey(d) {
+            return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+        }
+        function dayOf(iso) { return toKey(parseDate(iso)); }
+        function fmtDay(key) {
+            return new Date(key + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
         }
 
         // ---- fetch + normalize ------------------------------------------------
@@ -445,85 +762,341 @@
             return false;
         }
 
-        // ---- render ---------------------------------------------------------------
-        function setStatus(html, isError) {
-            els.status.innerHTML = html;
-            els.status.classList.toggle("cve-error", !!isError);
-        }
-
-        function visible() {
-            var q = state.q.toLowerCase();
+        // ---- crossfilter core ----------------------------------------------------
+        // filtered(except): window always applies; every dimension in `except`
+        // is ignored so a chart can show what its own axis would contain.
+        function filtered(except) {
+            except = except || [];
             var cutoff = Date.now() - state.days * 864e5;
-            var out = state.items.filter(function (it) {
-                if (new Date(it.published).getTime() < cutoff) return false;
-                if (state.product !== "all" && it.products.indexOf(state.product) < 0) return false;
-                if (state.sev !== "all" && it.sev !== state.sev) return false;
-                if (state.kevOnly && !state.kev[it.id]) return false;
-                if (q && it.id.toLowerCase().indexOf(q) < 0 && it.desc.toLowerCase().indexOf(q) < 0) return false;
+            var q = state.q.toLowerCase();
+            return state.items.filter(function (it) {
+                if (parseDate(it.published).getTime() < cutoff) return false;
+                if (except.indexOf("product") < 0 && state.product !== "all" &&
+                    it.products.indexOf(state.product) < 0) return false;
+                if (except.indexOf("sev") < 0 && state.sev !== "all" && it.sev !== state.sev) return false;
+                if (except.indexOf("kev") < 0 && state.kevOnly && !state.kev[it.id]) return false;
+                if (except.indexOf("day") < 0 && state.day && dayOf(it.published) !== state.day) return false;
+                if (except.indexOf("q") < 0 && q &&
+                    it.id.toLowerCase().indexOf(q) < 0 && it.desc.toLowerCase().indexOf(q) < 0) return false;
                 return true;
             });
-            out.sort(state.sort === "score"
-                ? function (a, b) { return (b.score || -1) - (a.score || -1) || new Date(b.published) - new Date(a.published); }
-                : function (a, b) { return new Date(b.published) - new Date(a.published); });
-            return out;
         }
 
-        function render() {
-            var items = visible();
+        // ---- render: tiles ---------------------------------------------------------
+        function renderTiles(items) {
             var crit = 0, high = 0, kev = 0;
             items.forEach(function (it) {
                 if (it.sev === "critical") crit++;
                 if (it.sev === "high") high++;
                 if (state.kev[it.id]) kev++;
             });
-            els.stats.innerHTML =
-                '<div class="cve-stat"><b>' + items.length + '</b>shown</div>' +
-                '<div class="cve-stat"><b>' + crit + '</b>critical</div>' +
-                '<div class="cve-stat"><b>' + high + '</b>high</div>' +
-                '<div class="cve-stat cve-stat-kev"><b>' + kev + '</b>exploited</div>';
+            function tile(cls, n, label, filterOn, dim) {
+                return '<button type="button" class="cve-tile ' + cls + (filterOn ? " on" : "") + '"' +
+                    (dim ? ' data-dim="' + dim + '" aria-pressed="' + filterOn + '"' : ' tabindex="-1"') +
+                    '><b>' + n + "</b>" + label + "</button>";
+            }
+            els.tiles.innerHTML =
+                tile("cve-tile-t-all", items.length, "in window", false, "") +
+                tile("cve-tile-t-crit filter", crit, "critical", state.sev === "critical", "sev:critical") +
+                tile("cve-tile-t-high filter", high, "high", state.sev === "high", "sev:high") +
+                tile("cve-tile-t-kev filter", kev, "exploited (KEV)", state.kevOnly, "kev");
+        }
 
+        // ---- render: timeline --------------------------------------------------------
+        var tlBuckets = [];
+        function renderTimeline(items) {
+            var W = 760, H = 236, M = { t: 10, r: 6, b: 26, l: 34 };
+            var plotW = W - M.l - M.r, plotH = H - M.t - M.b;
+            var days = state.days;
+            tlBuckets = [];
+            var idx = {}, today = new Date();
+            for (var i = days - 1; i >= 0; i--) {
+                var key = toKey(new Date(today.getTime() - i * 864e5));
+                idx[key] = tlBuckets.length;
+                tlBuckets.push({ key: key, counts: {}, total: 0 });
+            }
+            items.forEach(function (it) {
+                var bi = idx[dayOf(it.published)];
+                if (bi == null) return;
+                var b = tlBuckets[bi];
+                b.counts[it.sev] = (b.counts[it.sev] || 0) + 1;
+                b.total++;
+            });
+            var max = 0;
+            tlBuckets.forEach(function (b) { if (b.total > max) max = b.total; });
+            var niceMax = Math.max(5, Math.ceil(max / 5) * 5);
+            var bw = plotW / days;
+            var y = function (v) { return M.t + plotH - (v / niceMax) * plotH; };
+
+            var svg = "";
+            // gridlines + y labels
+            [0, niceMax / 2, niceMax].forEach(function (gv) {
+                svg += '<line class="tl-grid" x1="' + M.l + '" y1="' + y(gv).toFixed(1) +
+                    '" x2="' + (W - M.r) + '" y2="' + y(gv).toFixed(1) + '"/>';
+                svg += '<text class="tl-axis-text" x="' + (M.l - 6) + '" y="' + (y(gv) + 3).toFixed(1) +
+                    '" text-anchor="end">' + gv + "</text>";
+            });
+            // bars + hover columns
+            var labelStep = days <= 7 ? 1 : days <= 30 ? 5 : 10;
+            tlBuckets.forEach(function (b, i) {
+                var x = M.l + i * bw;
+                var sel = state.day === b.key;
+                svg += '<rect class="tl-hit" data-i="' + i + '" x="' + x.toFixed(1) + '" y="' + M.t +
+                    '" width="' + bw.toFixed(1) + '" height="' + plotH + '"/>';
+                svg += '<rect class="tl-col-bg' + (sel ? " sel" : "") + '" x="' + x.toFixed(1) + '" y="' + M.t +
+                    '" width="' + bw.toFixed(1) + '" height="' + plotH + '"/>';
+                var acc = 0;
+                SEV_ORDER.forEach(function (sev) {
+                    var n = b.counts[sev] || 0;
+                    if (!n) return;
+                    var h = (n / niceMax) * plotH;
+                    svg += '<rect x="' + (x + 0.5).toFixed(1) + '" y="' + y(acc + n).toFixed(1) +
+                        '" width="' + Math.max(bw - 1, 1).toFixed(1) + '" height="' + h.toFixed(1) +
+                        '" fill="' + SEV_COLOR[sev] + '"' + (sel ? ' stroke="var(--primary)" stroke-width=".5"' : "") + "/>";
+                    acc += n;
+                });
+                if ((days - 1 - i) % labelStep === 0) {
+                    svg += '<text class="tl-day-label" x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 8) +
+                        '" text-anchor="middle">' + fmtDay(b.key) + "</text>";
+                }
+            });
+            els.timeline.innerHTML = svg;
+            els.legend.innerHTML = SEV_ORDER.map(function (s) {
+                return '<span style="--sw:' + SEV_COLOR[s] + '">' + s + "</span>";
+            }).join("");
+        }
+
+        // timeline hover/click (delegated; rects re-created on every render)
+        els.timeline.addEventListener("mousemove", function (ev) {
+            var t = ev.target;
+            if (!t.classList || !t.classList.contains("tl-hit")) { els.tip.hidden = true; return; }
+            var b = tlBuckets[+t.getAttribute("data-i")];
+            if (!b) { els.tip.hidden = true; return; }
+            var lines = SEV_ORDER.filter(function (s) { return b.counts[s]; }).map(function (s) {
+                return '<span class="tip-sev">' + b.counts[s] + " " + s + "</span>";
+            }).join(" &middot; ");
+            els.tip.innerHTML = "<b>" + fmtDay(b.key) + "</b> &middot; " + b.total +
+                (b.total === 1 ? " CVE" : " CVEs") + (lines ? "<br>" + lines : "");
+            var wrap = els.timeline.parentNode.getBoundingClientRect();
+            var x = ev.clientX - wrap.left + 14, ty = ev.clientY - wrap.top - 10;
+            if (x + els.tip.offsetWidth > wrap.width) x = ev.clientX - wrap.left - els.tip.offsetWidth - 14;
+            els.tip.style.left = x + "px";
+            els.tip.style.top = ty + "px";
+            els.tip.hidden = false;
+        });
+        els.timeline.addEventListener("mouseleave", function () { els.tip.hidden = true; });
+        els.timeline.addEventListener("click", function (ev) {
+            var t = ev.target;
+            if (!t.classList || !t.classList.contains("tl-hit")) return;
+            var b = tlBuckets[+t.getAttribute("data-i")];
+            if (!b) return;
+            state.day = state.day === b.key ? "" : b.key;
+            render();
+        });
+
+        // ---- render: donut -------------------------------------------------------------
+        function donutArc(cx, cy, r0, r1, a0, a1) {
+            function pt(r, a) { return (cx + r * Math.cos(a)).toFixed(2) + " " + (cy + r * Math.sin(a)).toFixed(2); }
+            var large = a1 - a0 > Math.PI ? 1 : 0;
+            return "M" + pt(r1, a0) + "A" + r1 + " " + r1 + " 0 " + large + " 1 " + pt(r1, a1) +
+                "L" + pt(r0, a1) + "A" + r0 + " " + r0 + " 0 " + large + " 0 " + pt(r0, a0) + "Z";
+        }
+
+        function renderDonut(items) {
+            var counts = {};
+            PRODUCTS.forEach(function (p) { counts[p.key] = 0; });
+            items.forEach(function (it) {
+                it.products.forEach(function (key) { if (counts[key] != null) counts[key]++; });
+            });
+            var total = items.length;
+            var cx = 100, cy = 65, r0 = 34, r1 = 56;
+            var svg = "";
+            if (!total) {
+                svg = '<circle cx="' + cx + '" cy="' + cy + '" r="' + ((r0 + r1) / 2) +
+                    '" fill="none" stroke="var(--border)" stroke-width="' + (r1 - r0) + '"/>' +
+                    '<text class="donut-total" x="' + cx + '" y="' + (cy + 7) + '">0</text>';
+            } else {
+                var a = -Math.PI / 2;
+                PRODUCTS.forEach(function (p) {
+                    var n = counts[p.key];
+                    if (!n) return;
+                    var frac = n / total;
+                    var off = state.product !== "all" && state.product !== p.key;
+                    if (frac > 0.9999) {
+                        svg += '<circle class="donut-slice' + (off ? " off" : "") + '" data-p="' + p.key +
+                            '" cx="' + cx + '" cy="' + cy + '" r="' + ((r0 + r1) / 2) + '" fill="none" stroke="' +
+                            p.color + '" stroke-width="' + (r1 - r0) + '"/>';
+                    } else {
+                        var a1 = a + frac * Math.PI * 2;
+                        svg += '<path class="donut-slice' + (off ? " off" : "") + '" data-p="' + p.key +
+                            '" d="' + donutArc(cx, cy, r0, r1, a, a1) + '" fill="' + p.color + '"><title>' +
+                            p.label + ": " + n + "</title></path>";
+                        a = a1;
+                    }
+                });
+                svg += '<text class="donut-total" x="' + cx + '" y="' + (cy + 3) + '">' + total + "</text>" +
+                    '<text class="donut-cap" x="' + cx + '" y="' + (cy + 17) + '">CVEs</text>';
+            }
+            els.donut.innerHTML = svg;
+            els.donutLegend.innerHTML = PRODUCTS.map(function (p) {
+                return '<button type="button" class="donut-key' + (state.product === p.key ? " on" : "") +
+                    '" data-p="' + p.key + '" aria-pressed="' + (state.product === p.key) + '">' +
+                    '<i style="--sw:' + p.color + '"></i>' + p.label +
+                    '<span class="donut-n">' + counts[p.key] + "</span></button>";
+            }).join("");
+        }
+
+        function toggleProduct(p) {
+            state.product = state.product === p ? "all" : p;
+            els.product.value = state.product;
+            render();
+        }
+        els.donut.addEventListener("click", function (ev) {
+            var t = ev.target.closest ? ev.target.closest("[data-p]") : null;
+            if (t) toggleProduct(t.getAttribute("data-p"));
+        });
+        els.donutLegend.addEventListener("click", function (ev) {
+            var t = ev.target.closest ? ev.target.closest("[data-p]") : null;
+            if (t) toggleProduct(t.getAttribute("data-p"));
+        });
+
+        // ---- render: severity bars -------------------------------------------------------
+        function renderSevBars(items) {
+            var counts = {};
+            SEV_ORDER.forEach(function (s) { counts[s] = 0; });
+            items.forEach(function (it) { counts[it.sev] = (counts[it.sev] || 0) + 1; });
+            var max = 1;
+            SEV_ORDER.forEach(function (s) { if (counts[s] > max) max = counts[s]; });
+            els.sevbars.innerHTML = SEV_ORDER.map(function (s) {
+                var w = Math.round(counts[s] / max * 100);
+                return '<button type="button" class="sevbar' + (state.sev === s ? " on" : "") +
+                    '" data-s="' + s + '" aria-pressed="' + (state.sev === s) + '">' +
+                    '<span>' + (s === "none" ? "Unscored" : s.charAt(0).toUpperCase() + s.slice(1)) + "</span>" +
+                    '<span class="sevbar-track"><span class="sevbar-fill" style="--sw:' + SEV_COLOR[s] +
+                    ';width:' + w + '%"></span></span><b>' + counts[s] + "</b></button>";
+            }).join("");
+        }
+        els.sevbars.addEventListener("click", function (ev) {
+            var t = ev.target.closest ? ev.target.closest("[data-s]") : null;
+            if (!t) return;
+            var s = t.getAttribute("data-s");
+            state.sev = state.sev === s ? "all" : s;
+            els.sev.value = state.sev;
+            render();
+        });
+
+        // ---- render: chips ------------------------------------------------------------------
+        function renderChips() {
+            var chips = [];
+            if (state.product !== "all") {
+                var p = PRODUCTS.filter(function (x) { return x.key === state.product; })[0];
+                chips.push({ label: p.label, dim: "product" });
+            }
+            if (state.sev !== "all") chips.push({ label: state.sev, dim: "sev" });
+            if (state.kevOnly) chips.push({ label: "exploited only", dim: "kev" });
+            if (state.day) chips.push({ label: fmtDay(state.day) + " only", dim: "day" });
+            if (state.q) chips.push({ label: '"' + state.q + '"', dim: "q" });
+            var html = chips.map(function (c) {
+                return '<button type="button" class="cve-chip" data-dim="' + c.dim + '">' + esc(c.label) + "</button>";
+            });
+            if (chips.length > 1) html.push('<button type="button" class="cve-chip clear" data-dim="all">clear all</button>');
+            els.chips.innerHTML = html.join("");
+        }
+        els.chips.addEventListener("click", function (ev) {
+            var t = ev.target.closest ? ev.target.closest("[data-dim]") : null;
+            if (!t) return;
+            clearDim(t.getAttribute("data-dim"));
+            render();
+        });
+        function clearDim(dim) {
+            if (dim === "all") {
+                ["product", "sev", "kev", "day", "q"].forEach(clearDim);
+                return;
+            }
+            if (dim === "product") { state.product = "all"; els.product.value = "all"; }
+            if (dim === "sev") { state.sev = "all"; els.sev.value = "all"; }
+            if (dim === "kev") { state.kevOnly = false; els.kevOnly.checked = false; }
+            if (dim === "day") state.day = "";
+            if (dim === "q") { state.q = ""; els.search.value = ""; }
+        }
+
+        // tiles double as quick filters
+        els.tiles.addEventListener("click", function (ev) {
+            var t = ev.target.closest ? ev.target.closest("[data-dim]") : null;
+            if (!t) return;
+            var dim = t.getAttribute("data-dim");
+            if (dim === "kev") {
+                state.kevOnly = !state.kevOnly;
+                els.kevOnly.checked = state.kevOnly;
+            } else if (dim.indexOf("sev:") === 0) {
+                var s = dim.slice(4);
+                state.sev = state.sev === s ? "all" : s;
+                els.sev.value = state.sev;
+            }
+            render();
+        });
+
+        // ---- render: list ---------------------------------------------------------------------
+        function setStatus(html, isError) {
+            els.status.innerHTML = html;
+            els.status.classList.toggle("cve-error", !!isError);
+        }
+
+        function renderList(items) {
             if (!items.length) {
                 els.list.innerHTML = '<p class="cve-status">' +
-                    (state.items.length ? "Nothing matches the current filters." :
-                        "No CVEs loaded yet.") + '</p>';
-            } else {
-                els.list.innerHTML = items.map(function (it) {
-                    var k = state.kev[it.id];
-                    var tags = it.products.map(function (p) {
-                        var prod = PRODUCTS.filter(function (x) { return x.key === p; })[0];
-                        return '<span class="cve-tag">' + esc(prod ? prod.label : p) + '</span>';
-                    }).join("");
-                    var kevBadge = k ? '<span class="cve-kev" title="In CISA KEV since ' + esc(k.added) +
-                        (k.due ? ', FedGC due ' + esc(k.due) : "") + '">' +
-                        (k.rw ? "ransomware · exploited" : "exploited") + "</span>" : "";
-                    var scoreCell = it.score != null
-                        ? it.score.toFixed(1) + '<span class="cve-sev-word">' + esc(it.sev) + "</span>"
-                        : '<span class="cve-sev-word">n/a</span>';
-                    return '<div class="cve-row sev-' + esc(it.sev) + '">' +
-                        '<div class="cve-score">' + scoreCell + "</div>" +
-                        '<div class="cve-main">' +
-                        '<div class="cve-top">' +
-                        '<a class="cve-id" href="https://nvd.nist.gov/vuln/detail/' + esc(it.id) +
-                        '" target="_blank" rel="noopener">' + esc(it.id) + "</a>" +
-                        tags + kevBadge +
-                        '<span class="cve-date" title="' + esc(new Date(it.published).toLocaleString()) +
-                        '">' + relTime(it.published) + "</span>" +
-                        "</div>" +
-                        '<p class="cve-desc">' + esc(it.desc) + "</p>" +
-                        "</div></div>";
-                }).join("");
+                    (state.items.length ? "Nothing matches the current filters." : "No CVEs loaded yet.") + "</p>";
+                return;
             }
+            items.sort(state.sort === "score"
+                ? function (a, b) { return (b.score || -1) - (a.score || -1) || parseDate(b.published) - parseDate(a.published); }
+                : function (a, b) { return parseDate(b.published) - parseDate(a.published); });
+            els.list.innerHTML = items.map(function (it) {
+                var k = state.kev[it.id];
+                var tags = it.products.map(function (p) {
+                    var prod = PRODUCTS.filter(function (x) { return x.key === p; })[0];
+                    return '<span class="cve-tag">' + esc(prod ? prod.label : p) + "</span>";
+                }).join("");
+                var kevBadge = k ? '<span class="cve-kev" title="In CISA KEV since ' + esc(k.added) +
+                    (k.due ? ", FedGC due " + esc(k.due) : "") + '">' +
+                    (k.rw ? "ransomware &middot; exploited" : "exploited") + "</span>" : "";
+                var scoreCell = it.score != null
+                    ? it.score.toFixed(1) + '<span class="cve-sev-word">' + esc(it.sev) + "</span>"
+                    : '<span class="cve-sev-word">n/a</span>';
+                return '<div class="cve-row sev-' + esc(it.sev) + '">' +
+                    '<div class="cve-score">' + scoreCell + "</div>" +
+                    '<div class="cve-main">' +
+                    '<div class="cve-top">' +
+                    '<a class="cve-id" href="https://nvd.nist.gov/vuln/detail/' + esc(it.id) +
+                    '" target="_blank" rel="noopener">' + esc(it.id) + "</a>" +
+                    tags + kevBadge +
+                    '<span class="cve-date" title="' + esc(parseDate(it.published).toLocaleString()) +
+                    '">' + relTime(it.published) + "</span>" +
+                    "</div>" +
+                    '<p class="cve-desc">' + esc(it.desc) + "</p>" +
+                    "</div></div>";
+            }).join("");
+        }
 
+        function render() {
+            renderTiles(filtered([]));
+            renderTimeline(filtered(["day"]));
+            renderDonut(filtered(["product"]));
+            renderSevBars(filtered(["sev"]));
+            renderChips();
+            var items = filtered([]);
+            renderList(items);
             var when = state.fetchedAt
                 ? "updated " + relTime(new Date(state.fetchedAt).toISOString())
                 : "never updated";
             if (state.error && state.stale) setStatus("Showing stale data &mdash; last refresh failed: " + esc(state.error) + ".", true);
             else if (state.error) setStatus("Could not load CVEs: " + esc(state.error) + ".", true);
-            else setStatus(when + " &middot; sources: NVD, CISA KEV &middot; cache TTL 1 h");
+            else setStatus(items.length + (items.length === 1 ? " CVE matches" : " CVEs match") +
+                " &middot; " + when + " &middot; sources: NVD, CISA KEV");
         }
 
         // ---- wiring -------------------------------------------------------------
-        els.days.addEventListener("change", function () { state.days = +this.value; render(); });
+        els.days.addEventListener("change", function () { state.days = +this.value; state.day = ""; render(); });
         els.product.addEventListener("change", function () { state.product = this.value; render(); });
         els.sev.addEventListener("change", function () { state.sev = this.value; render(); });
         els.sort.addEventListener("change", function () { state.sort = this.value; render(); });
