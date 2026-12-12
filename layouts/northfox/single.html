@@ -281,6 +281,18 @@
 
         // ---- deterministic noise ----------------------------------------------
         function hash(n) { var s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+        // smooth value noise in [0,1] over world coordinates
+        function vnoise(x) {
+            var i = Math.floor(x), f = x - i;
+            var u = (1 - Math.cos(f * Math.PI)) / 2;
+            return hash(i) + (hash(i + 1) - hash(i)) * u;
+        }
+        // The forest slowly changes along the run, driven by world position (not
+        // time), so each tree's kind is decided once and never pops: birchMix is
+        // the birch-grove fraction (vs pine), and fell() marks stretches where
+        // the trees thin out and standing stones appear.
+        function birchMix(x) { return vnoise(x * 0.00045 + 17.3); }
+        function fell(x) { return vnoise(x * 0.00031 + 91.2); }
 
         // ---- state --------------------------------------------------------------
         var BEST_KEY = "northfox-best";
@@ -508,25 +520,32 @@
         });
 
         // ---- obstacle spawning -------------------------------------------------------
-        // kinds: log|rock|stump (jump), branch|icicle (duck), drift|puddle (wide, jump)
-        function spawnAt(x) {
+        // kinds: log|rock|stump|bush|mushroom (jump), branch|icicle|moss (duck),
+        //        roots|drift|puddle (wide jump)
+        function spawnAt(x, forceKind) {
             var w = weather.cur;
-            var pool = ["log", "rock", "stump", "branch", "branch", "log"];
-            if (w === "snowy") pool.push("drift", "icicle", "drift");
-            if (w === "rainy") pool.push("puddle", "puddle", "log");
-            var kind = pool[(Math.random() * pool.length) | 0];
+            var pool = ["log", "rock", "stump", "branch", "branch", "bush", "roots", "log"];
+            if (w === "snowy") pool.push("drift", "icicle", "drift", "bush");
+            if (w === "rainy") pool.push("puddle", "puddle", "moss", "mushroom");
+            var kind = forceKind || pool[(Math.random() * pool.length) | 0];
             var o = { kind: kind, x: x, w: 34, h: 26, top: 0, bottom: 0, seedN: (Math.random() * 997) | 0 };
             if (kind === "log") { o.w = 36 + Math.random() * 26; o.h = 24 + Math.random() * 8; }
-            else if (kind === "rock") { o.w = 26 + Math.random() * 14; o.h = 20 + Math.random() * 8; o.seed = Math.random(); }
+            else if (kind === "rock") { o.w = 28 + Math.random() * 16; o.h = 22 + Math.random() * 10; }
             else if (kind === "stump") { o.w = 26; o.h = 30; }
+            else if (kind === "bush") { o.w = 42 + Math.random() * 22; o.h = 26 + Math.random() * 10; }
+            else if (kind === "mushroom") { o.w = 30 + Math.random() * 14; o.h = 16 + Math.random() * 6; }
+            else if (kind === "roots") { o.w = 60 + Math.random() * 30; o.h = 16 + Math.random() * 6; }
             else if (kind === "branch") { o.w = 70 + Math.random() * 60; o.bottom = 30; o.h = 14; o.top = o.bottom + o.h; }
             else if (kind === "icicle") { o.w = 46 + Math.random() * 30; o.bottom = 26; o.h = 16; o.top = o.bottom + o.h; }
+            else if (kind === "moss") { o.w = 50 + Math.random() * 40; o.bottom = 28; o.h = 16; o.top = o.bottom + o.h; }
             else if (kind === "drift") { o.w = 60 + Math.random() * 40; o.h = 22 + Math.random() * 10; }
             else if (kind === "puddle") { o.w = 70 + Math.random() * 50; o.h = 10; }
             obstacles.push(o);
             // occasional combo: a second one right after, only at higher speeds
             if (speed > 380 && Math.random() < 0.28) {
-                var o2 = { kind: "log", x: x + o.w + 90 + Math.random() * 60, w: 36, h: 26, top: 0, bottom: 0 };
+                var k2 = ["log", "bush", "rock"][(Math.random() * 3) | 0];
+                var o2 = { kind: k2, x: x + o.w + 90 + Math.random() * 60, w: k2 === "bush" ? 46 : 36,
+                    h: k2 === "bush" ? 30 : 26, top: 0, bottom: 0, seedN: (Math.random() * 997) | 0 };
                 obstacles.push(o2);
             }
         }
@@ -739,15 +758,17 @@
                 ctx.stroke(); ctx.globalAlpha = 1;
             }
 
-            // far mountains (parallax 0.12)
+            // far mountains (parallax 0.12) — keyed to world slots so peaks never
+            // reshuffle while scrolling
             ctx.strokeStyle = COL.faint;
             ctx.globalAlpha = 0.3;
             ctx.beginPath();
-            var mw = 460, off = (dist * 0.12) % mw;
+            var mw = 460, mpar = dist * 0.12, off = mpar % mw, mbase = Math.floor(mpar / mw);
             for (var mi = -1; mi < Math.ceil(W / mw) + 1; mi++) {
+                var wid = mbase + mi;
                 var mx = mi * mw - off;
-                var h1 = 70 + hash(mi * 3 + 1) * 90;
-                var px = mx + mw * (0.35 + hash(mi * 3 + 2) * 0.3);
+                var h1 = (70 + hash(wid * 3 + 1) * 90) * (0.75 + 0.5 * vnoise(wid * 0.37));
+                var px = mx + mw * (0.35 + hash(wid * 3 + 2) * 0.3);
                 line(mx, groundY, px, groundY - h1);
                 line(px, groundY - h1, mx + mw, groundY);
                 if (snowI > 0.2) {   // snow cap zigzag
@@ -784,7 +805,11 @@
                 var gx = gi * slot - goff;
                 var hv = hash(Math.floor((dist + gx) / slot) * 7.13);
                 if (hv > 0.78) {
-                    if (snowI > 0.4) { ctx.moveTo(gx - 5, groundY); ctx.quadraticCurveTo(gx, groundY - 4 - hv * 3, gx + 5, groundY); }
+                    if (fell(dist + gx) > 0.68 && hv > 0.9) {   // loose stone on the fell
+                        ctx.moveTo(gx - 4, groundY);
+                        ctx.quadraticCurveTo(gx, groundY - 5 - hv * 3, gx + 4, groundY);
+                    }
+                    else if (snowI > 0.4) { ctx.moveTo(gx - 5, groundY); ctx.quadraticCurveTo(gx, groundY - 4 - hv * 3, gx + 5, groundY); }
                     else if (rainI > 0.4) { line(gx - 4, groundY + 4, gx + 4, groundY + 4); }
                     else { line(gx, groundY, gx - 2, groundY - 5); line(gx, groundY, gx + 2, groundY - 4); }
                 }
@@ -839,11 +864,19 @@
             var off = dist * par % slotP;
             for (var i = -1; i * slotP - off < W + slotP; i++) {
                 var id = Math.floor((dist * par + i * slotP) / slotP);
+                var wx = id * slotP;                       // this tree's world position
+                var fl = fell(wx);
+                if (fl > 0.66 && hash(id * 61.7) < (fl - 0.66) * 2.2) continue;   // thinning in the open
+                var px = i * slotP - off + hash(id * 3.3) * slotP * 0.5;
+                if (fl > 0.78 && hash(id * 41.3) > 0.93) {                        // standing stone on the fell
+                    stoneShape(px, groundY, 36 + hash(id * 9.1) * 34, id * 23);
+                    continue;
+                }
                 var hv = hash(id * 13.7);
                 if (hv < minHash) continue;
-                var px = i * slotP - off + hash(id * 3.3) * slotP * 0.5;
                 var ph = hMin + hash(id * 5.9) * (hMax - hMin);
-                pineShape(px, groundY, ph, id * 17);
+                if (hash(id * 29.3) < birchMix(wx)) birchShape(px, groundY, ph * 1.08, id * 17);
+                else pineShape(px, groundY, ph, id * 17);
             }
             strokeSketch();
         }
@@ -863,6 +896,25 @@
                 skLine(x + tw + 1, ty + 5, sd + i * 4 + 24);
             }
         }
+        function birchShape(x, by, h, sd) {
+            // slim trunk with bark dashes and a sparse scribbled canopy
+            skMove(x, by, sd);
+            skLine(x + J(sd + 1) * 2, by - h, sd + 2);
+            skMove(x + 2, by - h * 0.15, sd + 4); skLine(x - 2, by - h * 0.17, sd + 5);
+            skMove(x - 1, by - h * 0.35, sd + 6); skLine(x + 2.5, by - h * 0.37, sd + 7);
+            skMove(x + 1, by - h * 0.55, sd + 8); skLine(x - 2, by - h * 0.57, sd + 9);
+            skMove(x, by - h * 0.65, sd + 12); skLine(x + 6, by - h * 0.75, sd + 13);
+            ctx.moveTo(x + 4, by - h * 0.8);
+            ctx.quadraticCurveTo(x + 8, by - h * 0.9, x + 5, by - h * 0.98);
+            ctx.moveTo(x - 4, by - h * 0.75);
+            ctx.quadraticCurveTo(x - 9, by - h * 0.86, x - 5, by - h * 0.95);
+        }
+        function stoneShape(x, by, h, sd) {
+            // leaning slab with a crack
+            skMove(x - 7, by, sd); skLine(x - 5, by - h, sd + 2);
+            skLine(x + 4, by - h * 0.92, sd + 4); skLine(x + 7, by, sd + 6);
+            skMove(x - 2, by - h * 0.6, sd + 8); skLine(x + 1, by - h * 0.3, sd + 10);
+        }
 
         function drawObstacle(o, sx, snowI) {
             ctx.strokeStyle = COL.line;
@@ -873,41 +925,92 @@
                 var y0 = groundY - o.h, l = sx - o.w / 2, r2 = sx + o.w / 2;
                 skMove(l, y0, s);
                 skLine(r2, y0, s + 2); skLine(r2, groundY, s + 4); skLine(l, groundY, s + 6); skLine(l, y0, s + 8);
-                skMove(l + 7, y0 + 4, s + 10); skLine(l + 7, groundY - 4, s + 12);          // bark cut
-                skMove(l + 12, y0 + o.h * 0.45, s + 14); skLine(l + o.w * 0.45, y0 + o.h * 0.45, s + 16);
+                ctx.moveTo(l + 6, (y0 + groundY) / 2 - 4);              // end cap face
+                ctx.arc(l + 5, (y0 + groundY) / 2, (groundY - y0) / 2 - 3, -1.2, 1.2);
+                ctx.moveTo(l + o.w * 0.55 + 3, y0 + o.h * 0.45);        // knot
+                ctx.arc(l + o.w * 0.55, y0 + o.h * 0.45, 3, 0, 6.283);
+                skMove(r2 - 8, y0, s + 12); skLine(r2 - 2, y0 - 7, s + 14);   // broken branch stub
                 if (snowI > 0.3) { skMove(l + 3, y0 - 3, s + 18); skLine(r2 - 3, y0 - 2, s + 20); }
             } else if (o.kind === "rock") {
                 var w2 = o.w / 2, h2 = o.h;
                 skMove(sx - w2, groundY, s);
-                skLine(sx - w2 * 0.6, groundY - h2 * 0.85, s + 2);
-                skLine(sx + w2 * 0.1, groundY - h2, s + 4);
-                skLine(sx + w2 * 0.8, groundY - h2 * 0.6, s + 6);
-                skLine(sx + w2, groundY, s + 8);
-                skMove(sx - w2 * 0.2, groundY - h2 * 0.55, s + 10);                          // facet line
-                skLine(sx + w2 * 0.3, groundY - h2 * 0.35, s + 12);
+                ctx.quadraticCurveTo(sx - w2 * 1.05, groundY - h2 * 0.55, sx - w2 * 0.45, groundY - h2 * 0.92);
+                ctx.quadraticCurveTo(sx - w2 * 0.05, groundY - h2 * 1.12, sx + w2 * 0.5, groundY - h2 * 0.8);
+                ctx.quadraticCurveTo(sx + w2 * 1.02, groundY - h2 * 0.45, sx + w2, groundY);
+                skMove(sx - w2 * 0.15, groundY - h2 * 0.7, s + 10);     // crack
+                skLine(sx + w2 * 0.05, groundY - h2 * 0.4, s + 12);
+                skLine(sx - w2 * 0.05, groundY - h2 * 0.15, s + 14);
+                skMove(sx - w2 * 0.7, groundY - 3, s + 16);             // moss at the base
+                skLine(sx - w2 * 0.4, groundY - 4, s + 18);
             } else if (o.kind === "stump") {
                 skMove(sx - 13, groundY, s); skLine(sx - 10, groundY - o.h, s + 2);
                 skLine(sx + 10, groundY - o.h, s + 4); skLine(sx + 13, groundY, s + 6);
-                ctx.moveTo(sx + 5, groundY - o.h + 5); ctx.arc(sx, groundY - o.h + 5, 5, 0, Math.PI);  // ring
-                skMove(sx - 11, groundY - o.h * 0.5, s + 8); skLine(sx - 8, groundY - o.h * 0.5, s + 10);
-                skMove(sx + 8, groundY - o.h * 0.62, s + 12); skLine(sx + 11, groundY - o.h * 0.62, s + 14);
-            } else if (o.kind === "branch" || o.kind === "icicle") {
+                skMove(sx - 10, groundY - o.h, s + 8);                  // chipped top
+                skLine(sx - 3, groundY - o.h - 4, s + 10); skLine(sx + 4, groundY - o.h, s + 12);
+                ctx.moveTo(sx + 5, groundY - o.h + 6);                  // growth ring
+                ctx.arc(sx, groundY - o.h + 6, 5, 0, Math.PI);
+                skMove(sx - 13, groundY, s + 14); skLine(sx - 17, groundY, s + 16);   // root flares
+                skMove(sx + 13, groundY, s + 18); skLine(sx + 17, groundY, s + 20);
+            } else if (o.kind === "bush") {
+                var by0 = groundY - o.h, bw = o.w / 2;
+                skMove(sx - bw, groundY, s);
+                ctx.quadraticCurveTo(sx - bw * 1.1, by0 + o.h * 0.25, sx - bw * 0.45, by0 + 2);
+                ctx.quadraticCurveTo(sx - bw * 0.15, by0 - 6, sx + bw * 0.25, by0 + 3);
+                ctx.quadraticCurveTo(sx + bw * 0.85, by0 - 3, sx + bw, groundY);
+                for (var li = 0; li < 3; li++) {                        // leaf ticks
+                    var lx = sx - bw * 0.5 + li * bw * 0.55;
+                    skMove(lx, by0 + 5, s + 8 + li * 2); skLine(lx + 3, by0 + 1, s + 9 + li * 2);
+                }
+                skMove(sx, groundY, s + 14); skLine(sx, groundY - 5, s + 16);   // stem
+            } else if (o.kind === "mushroom") {
+                for (var mi2 = 0; mi2 < 3; mi2++) {
+                    var mx = sx - o.w / 2 + o.w * (0.2 + 0.3 * mi2);
+                    var mh = o.h * (0.7 + 0.25 * hash(s + mi2));
+                    var cap = 6 + 3 * hash(s + mi2 + 5);
+                    skMove(mx, groundY, s + 2 * mi2); skLine(mx, groundY - mh, s + 2 * mi2 + 2);
+                    ctx.moveTo(mx - cap, groundY - mh);
+                    ctx.quadraticCurveTo(mx, groundY - mh - cap * 0.9, mx + cap, groundY - mh);
+                    skMove(mx - cap * 0.6, groundY - mh + 1, s + 10 + mi2);     // cap underside
+                    skLine(mx + cap * 0.6, groundY - mh + 1, s + 13 + mi2);
+                }
+            } else if (o.kind === "roots") {
+                var rw = o.w / 2;
+                skMove(sx - rw, groundY, s);
+                ctx.quadraticCurveTo(sx - rw * 0.55, groundY - o.h * 1.5, sx - rw * 0.1, groundY - o.h * 0.6);
+                ctx.quadraticCurveTo(sx + rw * 0.25, groundY - o.h * 1.4, sx + rw * 0.6, groundY - o.h * 0.35);
+                ctx.quadraticCurveTo(sx + rw * 0.8, groundY - o.h * 0.15, sx + rw, groundY);
+                skMove(sx - rw * 0.3, groundY, s + 10);                 // thinner second root
+                ctx.quadraticCurveTo(sx, groundY - o.h * 0.7, sx + rw * 0.35, groundY);
+            } else if (o.kind === "branch" || o.kind === "icicle" || o.kind === "moss") {
                 var ty = groundY - o.top;
                 if (o.kind === "branch") {
                     skMove(sx - o.w / 2, ty + o.h / 2, s);
                     skLine(sx + o.w / 2, ty + o.h / 2, s + 2);
-                    for (var bi = 0; bi < 4; bi++) {
-                        var bx = sx - o.w / 2 + o.w * (0.15 + 0.23 * bi);
-                        skMove(bx, ty + o.h / 2, s + 4 + bi * 2); skLine(bx + 4, ty + o.h / 2 + 8, s + 5 + bi * 2);
+                    for (var bi = 0; bi < 6; bi++) {                    // drooping spruce needles
+                        var bx = sx - o.w / 2 + o.w * (0.08 + 0.16 * bi);
+                        skMove(bx, ty + o.h / 2, s + 4 + bi * 2); skLine(bx - 2, ty + o.h / 2 + 7, s + 5 + bi * 2);
                     }
                     // trunk stub anchoring it to the top of the frame
-                    skMove(sx + o.w / 2, ty + o.h / 2, s + 14); skLine(sx + o.w / 2 + 10, 0, s + 16);
-                } else {
+                    skMove(sx + o.w / 2, ty + o.h / 2, s + 18); skLine(sx + o.w / 2 + 10, 0, s + 20);
+                } else if (o.kind === "icicle") {
                     skMove(sx - o.w / 2, ty, s); skLine(sx + o.w / 2, ty, s + 2);
                     for (var ii = 0; ii < 4; ii++) {
                         var ix = sx - o.w / 2 + o.w * (ii + 0.5) / 4;
                         skMove(ix - 5, ty, s + 4 + ii * 3); skLine(ix, ty + o.h, s + 5 + ii * 3);
                         skLine(ix + 5, ty, s + 6 + ii * 3);
+                    }
+                    ctx.moveTo(sx + o.w * 0.18 + 0.9, ty + o.h + 2);    // drip
+                    ctx.arc(sx + o.w * 0.18, ty + o.h + 2, 0.9, 0, 6.283);
+                } else {  // moss curtain
+                    skMove(sx - o.w / 2, ty, s); skLine(sx + o.w / 2, ty, s + 2);
+                    for (var gi = 0; gi < 5; gi++) {
+                        var gx2 = sx - o.w / 2 + o.w * (gi + 0.5) / 5;
+                        var gl = o.h * (0.75 + 0.3 * hash(s + gi));
+                        skMove(gx2, ty, s + 4 + gi * 3);
+                        ctx.quadraticCurveTo(gx2 + J(s + 5 + gi * 3) * 6, ty + gl * 0.6,
+                            gx2 + J(s + 6 + gi * 3) * 4, ty + gl);
+                        skMove(gx2 + 1, ty + gl * 0.55, s + 20 + gi);   // leaf in the curtain
+                        skLine(gx2 + 4, ty + gl * 0.48, s + 21 + gi);
                     }
                 }
             } else if (o.kind === "drift") {
@@ -918,8 +1021,12 @@
                 skLine(sx + o.w * 0.05, groundY - o.h * 0.62, s + 8);
             } else if (o.kind === "puddle") {
                 ctx.ellipse(sx, groundY - 2, o.w / 2, 5, 0, 0, 6.283);
-                skMove(sx - o.w * 0.2, groundY - 4, s); skLine(sx - o.w * 0.05, groundY - 4, s + 2);
-                skMove(sx + o.w * 0.08, groundY - 1, s + 4); skLine(sx + o.w * 0.22, groundY - 1, s + 6);
+                ctx.moveTo(sx - o.w * 0.15 + 4, groundY - 3);           // ripple
+                ctx.arc(sx - o.w * 0.15, groundY - 3, 4, -2.6, -0.5);
+                skMove(sx + o.w / 2 - 4, groundY - 2, s + 6);           // reeds at the edge
+                skLine(sx + o.w / 2 - 2, groundY - 16, s + 8);
+                skMove(sx + o.w / 2 + 1, groundY - 2, s + 10);
+                skLine(sx + o.w / 2 + 5, groundY - 13, s + 12);
             }
             strokeSketch();
             ctx.lineWidth = 1;
@@ -1166,6 +1273,8 @@
             particles: function () { return { snow: snow.length, rain: rain.length }; },
             forceHit: function () { fox.invT = 0; stumble(); },
             jump: pressJump, duck: pressDuck, roll: pressRoll,
+            spawnKind: function (k) { spawnAt(dist + W + 60, k); },
+            skip: function (m) { dist += m * 12; },
             best: function () { return best; },
             fs: isFullscreen
         };
