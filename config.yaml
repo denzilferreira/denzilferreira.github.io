@@ -119,6 +119,10 @@ menu:
       name: Lectures
       url: /lectures/
       weight: 400
+    - identifier: publications
+      name: Publications
+      url: /publications/
+      weight: 450
 
 outputs:
   home:
