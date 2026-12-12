@@ -298,7 +298,7 @@
         // held on the way up → short taps hop ~80 px, held jumps reach ~120 px.
         // Plus coyote time (a few frames of grace after leaving the ground) and
         // input buffering (a press just before landing fires on touchdown).
-        var JUMP_V = 720, GRAV = 3200, GRAV_HOLD = 2100, GRAV_GLIDE = 950, GRAV_DIVE = 4600;
+        var JUMP_V = 700, GRAV = 3400, GRAV_HOLD = 1800, GRAV_GLIDE = 950, GRAV_DIVE = 4600;
         var jumpKey = false;
         function pressJump() {
             if (state !== "running") { startGame(); return; }
@@ -312,6 +312,7 @@
         }
         function doJump() {
             fox.vy = -JUMP_V; fox.onGround = false; fox.coyote = 0; fox.buffer = 0;
+            fox.dive = false;                     // a fresh jump is never still diving
             fox.jumpHeld = jumpKey;
         }
         function releaseJump() { jumpKey = false; fox.jumpHeld = false; }
@@ -357,7 +358,9 @@
             if (!touch || touch.resolved) return;
             var p = ev.changedTouches[0];
             var dx = p.clientX - touch.x, dy = p.clientY - touch.y;
-            if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx)) {
+            // strict, deliberately vertical swipes only: a normal tap drifts 10-30 px
+            // and must never be mistaken for a duck/roll (that read as dive+roll)
+            if (Math.abs(dy) > 44 && Math.abs(dy) > 1.5 * Math.abs(dx)) {
                 touch.resolved = true; releaseJump();
                 if (dy > 0) pressDuck(false); else pressRoll();
             }
@@ -439,19 +442,20 @@
         }
         function nextGap() {
             // reaction time scales with speed
-            return speed * (0.75 + Math.random() * 0.6) + 140;
+            return speed * (0.9 + Math.random() * 0.65) + 170;
         }
 
         // ---- physics + collision --------------------------------------------------------
         function foxBox() {
-            var h = fox.rollT > 0 ? 26 : fox.duck ? 24 : 46;
-            var w = fox.rollT > 0 ? 28 : fox.duck ? 42 : 30;
+            // deliberately smaller than the drawing: near-misses should count as misses
+            var h = fox.rollT > 0 ? 22 : fox.duck ? 21 : 40;
+            var w = fox.rollT > 0 ? 22 : fox.duck ? 38 : 24;
             return { x: fox.x - w / 2, y: groundY - fox.y - h, w: w, h: h };
         }
         function obsBox(o) {
             var sx = o.x - dist;
-            if (o.top > 0) return { x: sx - o.w / 2, y: groundY - o.top, w: o.w, h: o.h };
-            return { x: sx - o.w / 2, y: groundY - o.h, w: o.w, h: o.h };
+            if (o.top > 0) return { x: sx - o.w / 2 + 4, y: groundY - o.top, w: o.w - 8, h: o.h };
+            return { x: sx - o.w / 2 + 4, y: groundY - o.h + 3, w: o.w - 8, h: o.h - 3 };
         }
         function hit(a, b) {
             return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -466,7 +470,7 @@
 
         function update(dt) {
             t += dt;
-            speed = Math.min(560, 260 + dist * 0.018);
+            speed = Math.min(520, 240 + dist * 0.013);
             dist += speed * dt;
 
             // weather cycle
@@ -500,8 +504,10 @@
                 fox.y -= fox.vy * dt;
                 if (fox.y <= 0) {
                     fox.y = 0; fox.vy = 0; fox.onGround = true; fox.coyote = 0;
-                    if (dive) { fox.rollT = 0.4; fox.rollCd = 1.4; }   // dive lands as a roll
-                    else if (fox.buffer > 0) tryJump();               // buffered press fires on landing
+                    var dived = fox.dive;
+                    fox.dive = false;                                  // dive is one-shot: without this a stray swipe makes every later jump roll
+                    if (dived) { fox.rollT = 0.4; fox.rollCd = 1.4; }  // dive lands as a roll
+                    else if (fox.buffer > 0) tryJump();                // buffered press fires on landing
                 }
             } else {
                 fox.coyote = 0.09;
@@ -1064,7 +1070,7 @@
             foxY: function () { return fox.y; },
             foxState: function () { return { y: fox.y, vy: fox.vy, onGround: fox.onGround,
                 duck: fox.duck, rollT: fox.rollT, invT: fox.invT, gap: wolfGap, state: state,
-                coyote: fox.coyote, buffer: fox.buffer, jumpHeld: fox.jumpHeld }; },
+                coyote: fox.coyote, buffer: fox.buffer, jumpHeld: fox.jumpHeld, dive: !!fox.dive }; },
             weather: function () { return weather.cur; },
             setWeather: function (w) { weather.prev = weather.cur; weather.cur = w; weather.mix = 1; weather.timer = 0; },
             particles: function () { return { snow: snow.length, rain: rain.length }; },
