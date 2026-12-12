@@ -198,7 +198,13 @@
 
         function fmtDate(iso) {
             var d = new Date(iso);
-            return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+            var s = (Date.now() - d.getTime()) / 1000;
+            if (s < 90) return "just now";
+            if (s < 3600) return Math.round(s / 60) + "m ago";
+            if (s < 86400) return Math.round(s / 3600) + "h ago";
+            if (s < 604800) return Math.round(s / 86400) + "d ago";
+            return d.toLocaleDateString(undefined,
+                { year: s > 31536000 ? "numeric" : undefined, month: "short", day: "numeric" });
         }
 
         function feedError(list, label) {
@@ -235,7 +241,8 @@
                     (opts.showAuthor && (acct.display_name || acct.acct)
                         ? '<span class="mp-author">' + esc(acct.display_name || acct.acct) + "</span>"
                         : "") +
-                    "<span>" + fmtDate(s.created_at) +
+                    "<span title=\"" + esc(new Date(s.created_at).toLocaleString()) + "\">" +
+                    fmtDate(s.created_at) +
                     (s.in_reply_to_id ? ' &middot; <span class="mp-reply">reply</span>' : "") +
                     "</span></div>";
                 var url = s.url || instance;

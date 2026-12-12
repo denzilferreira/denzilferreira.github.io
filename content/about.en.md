@@ -28,3 +28,5 @@ Earlier I spent a decade in mobile and ubiquitous computing research at the Univ
 **Toolkit:** Go, Kotlin, Python · Nix/NixOS, Docker, GitHub Actions · Android/AOSP/LineageOS · LLMs and local inference
 
 I hold a Doctor of Technology from the University of Oulu and an MSc in Software Engineering from Universidade da Madeira. Off duty I tinker with Linux on e-ink phones, and have posted as **dferreira** on [XDA Developers](https://xdaforums.com) since 2007.
+
+The fastest way to reach me is [ferreiradenzil@gmail.com](mailto:ferreiradenzil@gmail.com).

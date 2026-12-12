@@ -12,7 +12,7 @@
             {{ $cv.basics.location }}
             {{- with $cv.basics.email }} · <a href="mailto:{{ . }}">{{ . }}</a>{{ end }}
             {{- range $cv.basics.links }} · <a href="{{ .url }}" target="_blank" rel="noopener noreferrer me">{{ .label }}</a>{{ end }}
-            <span class="cv-print-wrap"> · <button class="cv-print-btn" onclick="window.print()" title="Print or save as PDF">Print / PDF</button></span>
+            <span class="cv-print-wrap"><button class="cv-print-btn" onclick="window.print()" title="Print or save the CV as PDF">Download PDF</button></span>
         </p>
     </header>
 
@@ -127,16 +127,21 @@
         font-size: 14px;
     }
     .cv-print-btn {
-        background: none;
-        border: none;
-        padding: 0;
+        background: var(--entry);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px 16px;
+        margin-top: 6px;
         font: inherit;
-        color: var(--secondary);
-        cursor: pointer;
-        text-decoration: underline;
-    }
-    .cv-print-btn:hover {
+        font-size: 14px;
         color: var(--primary);
+        cursor: pointer;
+        transition: border-color .15s ease, color .15s ease;
+    }
+    .cv-print-btn:hover,
+    .cv-print-btn:focus-visible {
+        border-color: var(--accent);
+        color: var(--accent);
     }
     .cv-tl-c0 { --c: #e0653a; } .cv-tl-c1 { --c: #3a7be0; } .cv-tl-c2 { --c: #38a169; } .cv-tl-c3 { --c: #9b59b6; }
     .cv-tl-c4 { --c: #d4a017; } .cv-tl-c5 { --c: #c0392b; } .cv-tl-c6 { --c: #16a2b8; } .cv-tl-c7 { --c: #7f8c8d; }

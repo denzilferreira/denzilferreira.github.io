@@ -1,0 +1,77 @@
+{{- define "main" }}
+<div class="nf">
+    <svg viewBox="0 0 220 190" class="nf-art" aria-hidden="true">
+        <circle cx="110" cy="128" r="46" class="nf-earth"></circle>
+        <path d="M22 96 C 60 60, 160 60, 198 96" class="nf-orbit"></path>
+        <g class="nf-sat">
+            <rect x="-7" y="-1.4" width="4" height="2.8"></rect>
+            <rect x="3" y="-1.4" width="4" height="2.8"></rect>
+            <rect x="-1.4" y="-2.8" width="2.8" height="5.6" rx="1"></rect>
+        </g>
+    </svg>
+    <h1 class="nf-title">404 &mdash; off orbit</h1>
+    <p class="nf-text">This page has drifted out of range. The link may be stale, or the
+        content moved. The station keeps going &mdash; so should you.</p>
+    <p class="nf-links">
+        <a href="{{ "" | absLangURL }}">Home</a> &middot;
+        <a href="/about/">About</a> &middot;
+        <a href="/cv/">CV</a> &middot;
+        <a href="/projects/">Projects</a> &middot;
+        <a href="/lectures/">Lectures</a> &middot;
+        <a href="/publications/">Publications</a>
+    </p>
+</div>
+
+<style>
+    .nf {
+        max-width: 520px;
+        margin: 40px auto;
+        text-align: center;
+    }
+    .nf-art {
+        width: 220px;
+        height: 190px;
+    }
+    .nf-earth {
+        fill: none;
+        stroke: var(--secondary);
+        stroke-opacity: .55;
+        stroke-width: 1;
+    }
+    .nf-orbit {
+        fill: none;
+        stroke: var(--secondary);
+        stroke-opacity: .5;
+        stroke-width: 1;
+        stroke-dasharray: 2 4;
+    }
+    .nf-sat {
+        fill: var(--primary);
+        offset-path: path("M22 96 C 60 60, 160 60, 198 96");
+        offset-rotate: auto;
+        animation: nf-drift 9s linear infinite;
+    }
+    .nf-sat rect:nth-child(-n+2) {
+        fill: var(--secondary);
+    }
+    @keyframes nf-drift {
+        from { offset-distance: 0%; }
+        to { offset-distance: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .nf-sat {
+            animation: none;
+            offset-distance: 72%;
+        }
+    }
+    .nf-title {
+        margin-bottom: 8px;
+    }
+    .nf-text {
+        color: var(--secondary);
+    }
+    .nf-links a {
+        color: var(--accent);
+    }
+</style>
+{{- end }}{{/* end main */ -}}

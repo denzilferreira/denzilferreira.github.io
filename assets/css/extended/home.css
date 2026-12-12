@@ -104,3 +104,39 @@
     height: 18px;
     width: 18px;
 }
+
+/* view transitions: gentle crossfade between pages (enabled by the
+   same-origin meta tag in extend_head.html; unsupported browsers ignore it) */
+::view-transition-old(root) {
+    animation: vt-fade-out 0.22s ease both;
+}
+::view-transition-new(root) {
+    animation: vt-fade-in 0.3s ease both;
+}
+@keyframes vt-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+@keyframes vt-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+    }
+}
+
+/* cards: subtle hover lift (pointer devices only) */
+.project-card,
+.lang-item {
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .project-card:hover,
+    .lang-item:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+}

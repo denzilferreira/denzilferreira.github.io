@@ -381,12 +381,33 @@
                 var pv = satellite.propagate(issRec, date);
                 if (!pv.position) return null;
                 var g = satellite.eciToGeodetic(pv.position, satellite.gstime(date));
+                var v = pv.velocity;
                 return {
                     lat: satellite.degreesLat(g.latitude),
                     lon: satellite.degreesLong(g.longitude),
-                    h: g.height
+                    h: g.height,
+                    speed: v ? Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) * 3600 : null
                 };
             }
+
+            // hover tooltip: altitude, ground speed and the next equator
+            // crossing (in minutes of the globe's simulated clock)
+            var issEqMin = null;
+            function issFindEquator() {
+                if (!issRec) return;
+                var now = simDate().getTime();
+                var prev = issGeoAt(new Date(now));
+                if (!prev) return;
+                for (var k = 1; k <= 50; k++) {
+                    var g = issGeoAt(new Date(now + k * 60000));
+                    if (!g) continue;
+                    if (g.lat * prev.lat < 0) { issEqMin = k; return; }
+                    prev = g;
+                }
+                issEqMin = null;
+            }
+            issFindEquator();
+            setInterval(issFindEquator, 30000);
 
             // the globe's simulated clock: real time plus the accumulated spin
             function simDate() {
@@ -416,6 +437,11 @@
             function updateIss() {
                 var geo = issRec ? issGeoAt(simDate()) : issSeen;
                 if (!geo) { issMarkG.style.display = "none"; return; }
+                var parts = ["International Space Station"];
+                if (geo.h != null) parts.push(Math.round(geo.h) + " km altitude");
+                if (geo.speed) parts.push(Math.round(geo.speed).toLocaleString() + " km/h");
+                if (issEqMin != null) parts.push("equator crossing in ~" + issEqMin + " min");
+                issTitle.textContent = parts.join(" \u00B7 ");
                 var center = [view.lon - spinDeg + dragLon, view.lat];
                 var visible = d3.geoDistance([geo.lon, geo.lat], center) < 1.53; // ~88 deg
                 issMarkG.style.display = visible ? "" : "none";
