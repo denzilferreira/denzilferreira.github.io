@@ -6,6 +6,61 @@
     vertical-align: middle;
 }
 
+/* ============================================================
+   Design layer — executive, dark-first, over PaperMod.
+   Extended CSS is bundled after the theme, so these variable
+   overrides (core/theme-vars.css) win. Accent ties into the
+   favicon/og-image blue.
+   ============================================================ */
+:root {
+    /* light palette: cool paper, steel ink */
+    --theme: #fbfcfd;
+    --entry: #ffffff;
+    --primary: #14181d;
+    --content: #24292f;
+    --secondary: #5b6570;
+    --border: #dde2e8;
+    --code-bg: #f2f5f8;
+    --radius: 6px;
+    --accent: #2a6f97;
+}
+
+:root[data-theme="dark"] {
+    /* dark palette: graphite with a faint steel-blue cast
+       (selector must match the theme's :root[data-theme=dark] specificity) */
+    --theme: #0f1216;
+    --entry: #171c22;
+    --primary: #e8eaed;
+    --content: #c9ced6;
+    --secondary: #8b95a1;
+    --border: #262d36;
+    --code-bg: #1a2027;
+    --accent: #8fc7f0;
+}
+
+/* content links: accent instead of ink */
+.post-content a,
+.md-content a {
+    color: var(--accent);
+}
+
+/* header: hairline separation from content */
+.header {
+    border-bottom: 1px solid var(--border);
+}
+
+/* menu: accent underline on the current page */
+.menu .active {
+    color: var(--primary);
+    border-bottom-color: var(--accent);
+}
+
+/* selection: accent wash */
+::selection {
+    background: var(--accent);
+    color: var(--theme);
+}
+
 /* site footer: social icons row (moved here from the home profile block) */
 .footer .social-icons {
     justify-content: center;
