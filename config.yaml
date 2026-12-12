@@ -52,8 +52,15 @@ params:
   showCodeCopyButtons: true
   math: true
   images:
-    - /images/profile.jpg
-  favicon: /favicons/favicon.ico
+    - /images/og-image.jpg
+  schema:
+    publisherType: Person
+  assets:
+    favicon: /favicons/favicon.ico
+    favicon16x16: /favicons/favicon-16x16.png
+    favicon32x32: /favicons/favicon-32x32.png
+    apple_touch_icon: /favicons/apple-touch-icon.png
+    safari_pinned_tab: /favicons/safari-pinned-tab.svg
   location:
     name: Oulu, Finland
     lat: 65.0121
