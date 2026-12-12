@@ -564,9 +564,9 @@
             svg.addEventListener("pointerup", endDrag);
             svg.addEventListener("pointercancel", endDrag);
 
-            // slow animation: 1 real second = 1 simulated minute,
-            // i.e. one full rotation of the Earth every ~24 minutes
-            var SPEED = 60;
+            // slow animation: 1 real second = 10 simulated seconds,
+            // i.e. one full rotation of the Earth every ~2.4 hours
+            var SPEED = 10;
             var paused = false;
             var lastTick = performance.now();
             var lastBuild = 0;
