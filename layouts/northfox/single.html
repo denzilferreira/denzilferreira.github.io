@@ -18,6 +18,8 @@
             </span>
         </div>
 
+        <button type="button" class="nf-fs-exit" id="nf-fs-exit" hidden aria-label="Exit fullscreen">&times;</button>
+
         <div class="nf-overlay" id="nf-start">
             <p class="nf-title">North Fox</p>
             <p class="nf-sub">Outrun the wolf.</p>
@@ -39,8 +41,8 @@
     </div>
 
     <p class="nf-note">A two-minute game, no downloads, no tracking: everything is drawn with lines on a canvas
-        and your best distance lives in this browser only. Works with keyboard, touch and (on phones) the
-        gyroscope.</p>
+        and your best distance lives in this browser only. On phones it goes fullscreen when the run starts.
+        Works with keyboard, touch and (on phones) the gyroscope.</p>
 </article>
 
 <style>
@@ -93,6 +95,49 @@
         display: flex;
         gap: 14px;
         align-items: baseline;
+    }
+    /* room for the exit-fullscreen button in the top-right corner */
+    .nf-wrap:fullscreen .nf-hud-right,
+    .nf-wrap.nf-fs .nf-hud-right {
+        padding-right: 40px;
+    }
+    .nf-fs-exit {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 10;
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--secondary);
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+    }
+    .nf-fs-exit:hover, .nf-fs-exit:focus-visible {
+        border-color: var(--accent);
+        color: var(--accent);
+        outline: none;
+    }
+    /* faux fullscreen (iOS Safari won't fullscreen a div; Android uses the
+       real API, this class is the fallback everywhere else) */
+    .nf-wrap:fullscreen,
+    .nf-wrap.nf-fs {
+        border: none;
+        border-radius: 0;
+    }
+    .nf-wrap.nf-fs {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+    }
+    .nf-lock {
+        overflow: hidden;
     }
     .nf-hud-weather {
         text-transform: lowercase;
@@ -219,8 +264,11 @@
         // ---- canvas sizing ----------------------------------------------------
         var W = 900, H = 420, DPR = 1, groundY = 360;
         function resize() {
+            var fs = isFullscreen();
             W = wrap.clientWidth || 900;
-            H = Math.max(280, Math.min(460, Math.round(W * 0.5)));
+            H = fs
+                ? (wrap.clientHeight || Math.round(W * 0.6))   // fill the screen
+                : Math.max(280, Math.min(460, Math.round(W * 0.5)));
             DPR = Math.min(2, window.devicePixelRatio || 1);
             canvas.width = Math.round(W * DPR);
             canvas.height = Math.round(H * DPR);
@@ -274,6 +322,7 @@
 
         function startGame() {
             resetGame();
+            enterFullscreen();   // must run inside the user gesture that started us
             state = "running";
             els.start.hidden = true;
             els.over.hidden = true;
@@ -409,6 +458,47 @@
             }
         }
         els.tiltBtn.addEventListener("click", function (ev) { ev.stopPropagation(); enableTilt(); });
+
+        // ---- fullscreen (mobile) ---------------------------------------------------
+        // Real Fullscreen API on Android; iOS Safari only allows fullscreen on
+        // video elements, so elsewhere we fall back to a fixed-position class.
+        // Desktop (fine pointer) stays inline.
+        var fsBtn = document.getElementById("nf-fs-exit");
+        function isFullscreen() {
+            return !!(document.fullscreenElement || wrap.classList.contains("nf-fs"));
+        }
+        function syncFs() {
+            var on = isFullscreen();
+            fsBtn.hidden = !on;
+            document.documentElement.classList.toggle("nf-lock", on);   // no page scroll behind
+            resize();
+        }
+        function enterFullscreen() {
+            if (isFullscreen()) return;
+            if (!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches)) return;
+            wrap.classList.add("nf-fs");
+            var req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+            if (req) {
+                try {
+                    var p = req.call(wrap);
+                    if (p && p.catch) p.catch(function () { /* faux fullscreen stands in */ });
+                } catch (e) { /* faux fullscreen stands in */ }
+            }
+            syncFs();
+        }
+        function exitFullscreen() {
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+            wrap.classList.remove("nf-fs");
+            syncFs();
+        }
+        document.addEventListener("fullscreenchange", function () {
+            // back gesture / Esc: real fullscreen is gone, drop the fallback too
+            if (!document.fullscreenElement) wrap.classList.remove("nf-fs");
+            syncFs();
+        });
+        fsBtn.addEventListener("click", function (ev) { ev.stopPropagation(); exitFullscreen(); });
 
         // pause when the tab hides
         var paused = false;
@@ -1076,7 +1166,8 @@
             particles: function () { return { snow: snow.length, rain: rain.length }; },
             forceHit: function () { fox.invT = 0; stumble(); },
             jump: pressJump, duck: pressDuck, roll: pressRoll,
-            best: function () { return best; }
+            best: function () { return best; },
+            fs: isFullscreen
         };
     })();
 </script>
