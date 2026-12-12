@@ -1,0 +1,27 @@
+{{- /* Site override of Hugo's embedded sitemap template. Single change:
+     <lastmod> is the LATER of the git-derived .Lastmod and a `dataUpdated`
+     front-matter date (quoted string) on data-driven pages — with
+     enableGitInfo, git silently overwrites both .Lastmod AND
+     .Params.lastmod, so a plain `lastmod:` front matter is useless.
+     dataUpdated exists because Hugo's git lastmod only watches the page's
+     content file, not data/*.yaml. Re-diff against Hugo if the default
+     template ever changes. */ -}}
+{{- printf `<?xml version="1.0" encoding="utf-8" standalone="yes"?>` | safeHTML }}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:xlink="http://www.w3.org/1999/xlink">
+{{- range .Pages }}
+  {{- $lastmod := .Lastmod }}
+  {{- /* git info overwrites both .Lastmod AND .Params.lastmod, so the
+       data-driven pages report their data date via the custom `dataUpdated`
+       key (quoted date string, parsed here) */ -}}
+  {{- with .Params.dataUpdated }}{{ $d := time.AsTime . }}{{ if $d.After $lastmod }}{{ $lastmod = $d }}{{ end }}{{ end }}
+  <url>
+    <loc>{{ .Permalink }}</loc>{{ if not $lastmod.IsZero }}
+    <lastmod>{{ safeHTML ( $lastmod.Format "2006-01-02T15:04:05-07:00" ) }}</lastmod>{{ end }}{{ with .Sitemap.ChangeFreq }}
+    <changefreq>{{ . }}</changefreq>{{ end }}{{ if ge .Sitemap.Priority 0.0 }}
+    <priority>{{ .Sitemap.Priority }}</priority>{{ end }}{{ if .IsTranslated }}{{ range .Translations }}
+    <xhtml:link rel="alternate" hreflang="{{ .Language.Lang }}" href="{{ .Permalink }}" />{{ end }}
+    <xhtml:link rel="alternate" hreflang="x-default" href="{{ .Permalink }}" />{{ end }}
+  </url>
+{{- end }}
+</urlset>
