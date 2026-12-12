@@ -57,8 +57,8 @@
 
     <section class="cv-section">
         <h2>Experience</h2>
-        {{- range $org := $cv.experience }}
-        <div class="cv-org">
+        {{- range $ci, $org := $cv.experience }}
+        <div class="cv-org cv-tl-c{{ mod $ci $colors }}">
             <h3 class="cv-company">{{ $org.company }}</h3>
             {{- range $org.roles }}
             <div class="cv-role" id="role-{{ anchorize (printf "%s-%s" $org.company .title) }}">
@@ -322,6 +322,13 @@
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
+        /* role bars echo the timeline dot color of their org
+           (education roles have no org class and stay neutral) */
+        .cv-org .cv-role {
+            border-left-color: var(--c);
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
         .cv-tag {
             border: 1px solid #999;
             background: transparent !important;
@@ -347,7 +354,6 @@
         }
         .cv-role:target {
             background: none;
-            border-left-color: var(--border);
         }
     }
 </style>
