@@ -12,6 +12,17 @@
     margin-bottom: 12px;
 }
 
+/* site menu: icons stand in for the label of pages you are not on */
+.menu a .menu-icon {
+    width: 16px;
+    height: 16px;
+    vertical-align: -3px;
+}
+
+.menu li {
+    padding: 0 4px;
+}
+
 .footer .social-icons a svg {
     height: 18px;
     width: 18px;
