@@ -27,6 +27,16 @@ Earlier I spent a decade in mobile and ubiquitous computing research at the Univ
 
 **Toolkit:** Go, Kotlin, Python · Nix/NixOS, Docker, GitHub Actions · Android/AOSP/LineageOS · LLMs and local inference
 
-I hold a Doctor of Technology from the University of Oulu and an MSc in Software Engineering from Universidade da Madeira. Off duty I tinker with Linux on e-ink phones, and have posted as **dferreira** on [XDA Developers](https://xdaforums.com) since 2007.
+I hold a Doctor of Technology from the University of Oulu and an MSc in Software Engineering from Universidade da Madeira.
+
+**Tinkering**
+
+Off duty I take phones apart — literally and firmware-wise. As **dferreira** on [XDA Developers](https://xdaforums.com/m/410495/) since 2007, two runs in particular:
+
+- **2009–2010 — HTC Magic/Sapphire**: wrote the [HOW-TO to compile AOSP Froyo](https://xdaforums.com/t/how-to-compile-aosp-froyo-rom-latest-aosp-froyo-for-sapphire.704561) that became the reference for building ROMs from source on the device (~200K views), followed by a Gingerbread/master build guide.
+- **2023–present — e-ink phones**: reverse-engineered the [bootloader unlock for the Hisense A9](https://xdaforums.com/t/hisense-a9-root-snapdragon-662.4495809) and shipped LineageOS 20/21 images; the community now builds on that for the Bigme line and dreams of postmarketOS on e-ink.
+
+**Linux on e-ink** is the current obsession: Fedora, NixOS and mainline experiments on devices nobody officially supports.
+
 
 The fastest way to reach me is [ferreiradenzil@gmail.com](mailto:ferreiradenzil@gmail.com).
