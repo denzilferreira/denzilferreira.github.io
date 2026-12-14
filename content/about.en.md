@@ -16,7 +16,7 @@ My approach is first-principles engineering: build resilient architectures, veri
 
 Before HMD Secure I was a Software & System Architect at Solita, where I helped build Finland's pandemic response: **Koronavilkku** — the exposure-notification app shipped for THL in two months and later the world's most-downloaded coronavirus app — plus **Koronapassi**, Finland's digital certificate, and contributions to the open-source EU Digital Certificate verifier ecosystem.
 
-Earlier I spent a decade in mobile and ubiquitous computing research at the University of Oulu, creating **[AWARE](https://awareframework.com)**, an open-source mobile-sensing and experience-sampling framework used in studies with over 100,000 concurrent devices. That work earned 7,000+ citations and an Associate Editor role at ACM IMWUT; my publications are listed on a [separate page](/publications/).
+Earlier I spent a decade in mobile and ubiquitous computing research at the University of Oulu, creating **[AWARE](https://awareframework.com)**, an open-source mobile-sensing and experience-sampling framework used in studies with over 100,000 concurrent devices. An Academy of Finland Postdoctoral Fellowship funded the development of AWARE, and a later Academy Research Fellowship my work on just-in-time behavioural interventions. That work earned 7,000+ citations and an Associate Editor role at ACM IMWUT; my publications are listed on a [separate page](/publications/).
 
 **What I do best**
 
@@ -31,7 +31,7 @@ I hold a Doctor of Technology from the University of Oulu and an MSc in Software
 
 **Tinkering**
 
-Off duty I take phones apart — literally and firmware-wise. As **dferreira** on [XDA Developers](https://xdaforums.com/m/410495/) since 2007, two runs in particular:
+Off duty I take phones apart — literally and firmware-wise. It started early: in 2009 I won first prize in Vodafone's international [Summer of Widgets](https://pplware.sapo.pt/informacao/aluno-da-universidade-da-madeira-vence-summer-of-widgets) competition as a student in Madeira. As **dferreira** on [XDA Developers](https://xdaforums.com/m/410495/) since 2007, two runs in particular:
 
 - **2009–2010 — HTC Magic/Sapphire**: wrote the [HOW-TO to compile AOSP Froyo](https://xdaforums.com/t/how-to-compile-aosp-froyo-rom-latest-aosp-froyo-for-sapphire.704561) that became the reference for building ROMs from source on the device (~200K views), followed by a Gingerbread/master build guide.
 - **2023–present — e-ink phones**: reverse-engineered the [bootloader unlock for the Hisense A9](https://xdaforums.com/t/hisense-a9-root-snapdragon-662.4495809) and shipped LineageOS 20/21 images; the community now builds on that for the Bigme line and dreams of postmarketOS on e-ink.

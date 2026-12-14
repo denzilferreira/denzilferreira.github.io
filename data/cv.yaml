@@ -157,6 +157,15 @@ experience:
 
   - company: Academy of Finland
     roles:
+      - title: Academy of Finland Postdoctoral Researcher
+        dates: September 2013 – September 2016
+        start: 2013-09
+        end: 2016-09
+        location: Finland
+        description: >-
+          Awarded an Academy of Finland Postdoctoral Fellowship to develop AWARE,
+          a mobile context instrumentation framework for large-scale studies of
+          human behaviour in naturalistic settings.
       - title: Academy of Finland Research Fellow
         dates: May 2018 – August 2021
         start: 2018-05
@@ -295,11 +304,16 @@ education:
     dates: 2001 – 2007
 
 awards:
+  - name: Vodafone Summer of Widgets — First Prize (International)
+    detail: 2009 mobile-widget competition with a €1M prize fund, won while at Universidade da Madeira
+    url: https://pplware.sapo.pt/informacao/aluno-da-universidade-da-madeira-vence-summer-of-widgets
+  - name: Academy of Finland Research Fellowship — SENSATE
+    detail: 5-year fellowship (€438,874) for entropy-aware just-in-time behavioural interventions
   - name: Best Young Teacher Of The Year
   - name: CARE — Context-Awareness for Elderly Care
+    detail: Academy of Finland Key Funding grant reusing AWARE in elderly care
   - name: AWARE — Human and Social Context for Wellbeing
   - name: STOP — Sentient Tracking Of Parkinson's
-  - name: SENSATE — Entropy-AWARE Instrumentation for Just-In-Time Anomalous Human Behaviour Interventions
 
 certifications:
   - name: Computing for Data Analysis

@@ -92,7 +92,7 @@
         <h2>Awards &amp; Selected Projects</h2>
         <ul>
             {{- range . }}
-            <li>{{ .name }}</li>
+            <li>{{ .name }}{{ with .detail }} — {{ . }}{{ end }}{{ with .url }} (<a href="{{ . }}" target="_blank" rel="noopener noreferrer">source</a>){{ end }}</li>
             {{- end }}
         </ul>
     </section>
