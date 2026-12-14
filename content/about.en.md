@@ -38,5 +38,3 @@ Off duty I take phones apart — literally and firmware-wise. As **dferreira** o
 
 **Linux on e-ink** is the current obsession: Fedora, NixOS and mainline experiments on devices nobody officially supports.
 
-
-The fastest way to reach me is [ferreiradenzil@gmail.com](mailto:ferreiradenzil@gmail.com).
