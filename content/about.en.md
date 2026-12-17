@@ -27,7 +27,16 @@ Earlier I spent a decade in mobile and ubiquitous computing research at the Univ
 
 **Toolkit:** Go, Kotlin, Python · Nix/NixOS, Docker, GitHub Actions · Android/AOSP/LineageOS · LLMs and local inference
 
-I hold a Doctor of Technology from the University of Oulu, a Dual Degree Master's in Human-Computer Interaction from Carnegie Mellon University and Universidade da Madeira, and an MSc in Software Engineering from Universidade da Madeira.
+I hold a Doctor of Technology from the University of Oulu, a Dual Degree Master's in Human-Computer Interaction from Carnegie Mellon University and Universidade da Madeira, and a Master's in Software Engineering from Universidade da Madeira.
+
+**Writing**
+
+I write to share what I learn and to lift others up — four posts on [Solita's dev blog](https://dev.solita.fi/), from mentoring juniors through the Dev Academy to mobile security deep dives:
+
+- [Git Large File Storage (LFS) — How to Manage Large Files in Git](https://dev.solita.fi/2025-03-07/git-lfs-storage.html) (2025)
+- [My First Take on KMM — Kotlin Multiplatform Mobile](https://dev.solita.fi/2022-06-30/My-first-take-on-KMM-Kotlin-Multiplatform-Mobile.html) (2022, co-written with my mentee Michal Guspiel)
+- [Can You Keep a Secret? Using Themis on Native Mobile Development](https://dev.solita.fi/2021-12-23/can-you-keep-a-secret.html) (2021)
+- [Cross-Platform Juggle with Flutter](https://dev.solita.fi/2020-12-11/cross-platform-juggle-with-flutter.html) (2020)
 
 **Tinkering**
 
