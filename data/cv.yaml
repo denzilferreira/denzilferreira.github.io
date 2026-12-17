@@ -294,7 +294,7 @@ education:
     degree: Doctor of Technology, Computer Science (Ubiquitous and Mobile Computing)
     dates: 2011 – 2013
   - school: Carnegie Mellon University
-    degree: Dual Degree MSc, Human-Computer Interaction (awarded jointly with Universidade da Madeira)
+    degree: Dual Degree, Master's in Human-Computer Interaction (awarded jointly with Universidade da Madeira)
     dates: 2009 – 2010
   - school: Universidade da Madeira
     degree: Master's, Software Engineering
@@ -308,13 +308,14 @@ awards:
     detail: 2009 mobile-widget competition with a €1M prize fund, won while at Universidade da Madeira
     url: https://pplware.sapo.pt/informacao/aluno-da-universidade-da-madeira-vence-summer-of-widgets
   - name: Academy of Finland Research Fellowship — SENSATE
-    detail: 5-year fellowship (€438,874) for entropy-aware just-in-time behavioural interventions
-  - name: Best Young Teacher Of The Year
+    detail: 5-year fellowship (grant 316253, €438,874) for entropy-aware just-in-time behavioural interventions, with the UCLA Depression Grand Challenge
+  - name: Best Young Teacher Of The Year — 2013
   - name: CARE — Context-Awareness for Elderly Care
-    detail: Academy of Finland Key Funding grant awarded to me, reusing AWARE in elderly care
+    detail: Academy of Finland Key Funding grant (304925) awarded to me, 2016–2018 — sensor infrastructure fighting elderly loneliness by reusing AWARE, with nurses' dashboards deployed in a nursing home
   - name: AWARE — Human and Social Context for Wellbeing
+    detail: Academy of Finland grant (276786) awarded to me, funding the development of the AWARE mobile context instrumentation framework
   - name: STOP — Sentient Tracking Of Parkinson's
-    detail: Academy of Finland funded project awarded to me — a tool for doctors to monitor medication effects on the go
+    detail: Academy of Finland ICT 2023 grant (313224) awarded to me, 2018–2020 — a tool for doctors to monitor the effects of medication on the go, with Haltian, Head Instruments, CMU and the University of Manchester
 
 certifications:
   - name: Computing for Data Analysis

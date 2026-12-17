@@ -27,7 +27,7 @@ Earlier I spent a decade in mobile and ubiquitous computing research at the Univ
 
 **Toolkit:** Go, Kotlin, Python · Nix/NixOS, Docker, GitHub Actions · Android/AOSP/LineageOS · LLMs and local inference
 
-I hold a Doctor of Technology from the University of Oulu, a Dual Degree MSc in Human-Computer Interaction from Carnegie Mellon University and Universidade da Madeira, and an MSc in Software Engineering from Universidade da Madeira.
+I hold a Doctor of Technology from the University of Oulu, a Dual Degree Master's in Human-Computer Interaction from Carnegie Mellon University and Universidade da Madeira, and an MSc in Software Engineering from Universidade da Madeira.
 
 **Tinkering**
 
