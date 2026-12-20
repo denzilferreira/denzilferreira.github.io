@@ -6,7 +6,7 @@ summary: "Running NemoChonk-Nano-95B-A7B (Mistral 5 Nano) on one 16 GB AMD GPU w
 cover:
   image: images/mistral-preview.png
   relative: true
-  hidden: true
+  hiddenInSingle: true
 ---
 
 ![Mistral AI logo](images/mistral-logo.png)

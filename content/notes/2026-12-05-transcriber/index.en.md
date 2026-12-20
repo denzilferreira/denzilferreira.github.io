@@ -5,7 +5,7 @@ summary: "Notes on Transcriber, a Linux meeting transcription app using PipeWire
 cover:
   image: images/transcriber.jpg
   relative: true
-hidden: true
+  hiddenInSingle: true
 ---
 
 [Repository: denzilferreira/Transcriber](https://github.com/denzilferreira/Transcriber)

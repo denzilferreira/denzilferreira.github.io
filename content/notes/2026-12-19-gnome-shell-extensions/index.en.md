@@ -5,7 +5,7 @@ summary: "Notes on two small GNOME Shell extensions: remaining battery time in t
 cover:
   image: images/battery-time.jpg
   relative: true
-  hidden: true
+  hiddenInSingle: true
 ---
 
 Two small GNOME Shell extensions I published in December 2026. Both are plain JavaScript with no external dependencies, licensed GPL-3.0.
