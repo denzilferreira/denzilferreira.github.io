@@ -167,6 +167,16 @@ sections:
     title: "Apps"
     description: "Apps I build for my own workflow or for fun with my son, open-sourced and shipped to Linux users."
     projects:
+      - name: gnome-shell-battery-time
+        title: "Battery Time"
+        blurb: "GNOME Shell extension putting remaining battery time in the top bar, alongside charge, power draw and battery health — the numbers GNOME hides behind the power menu."
+        lang: JavaScript
+        years: "2026"
+      - name: gnome-shell-touchscreen-toggle
+        title: "Touchscreen Toggle"
+        blurb: "GNOME Shell extension to enable or disable touchscreen touch input at runtime from Quick Settings on Wayland, for devices without a proper tablet-mode switch."
+        lang: JavaScript
+        years: "2026"
       - name: Transcriber
         title: "Transcriber"
         blurb: "Meeting transcription and notes for Linux: captures audio through PipeWire, transcribes via any OpenAI-compatible API, and drafts notes live while the meeting runs, without inviting an AI bot into the call or sending audio to someone else's cloud."
@@ -195,7 +205,7 @@ languages:
     where: "The AWARE server dashboard that serves the collected streams."
     since: 2015
   - name: JavaScript
-    where: "Client side of that dashboard, plus the interactive parts of this site: the globe, the Mastodon feed and the publications list."
+    where: "Client side of that dashboard, the interactive parts of this site — the globe, the Mastodon feed, the publications list — and my GNOME Shell extensions."
     since: 2015
   - name: HTML & CSS
     where: "The dashboard's front end and the site itself."
