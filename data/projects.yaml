@@ -172,11 +172,13 @@ sections:
         blurb: "GNOME Shell extension putting remaining battery time in the top bar, alongside charge, power draw and battery health — the numbers GNOME hides behind the power menu."
         lang: JavaScript
         years: "2026"
+        image: /images/apps/battery-time.jpg
       - name: gnome-shell-touchscreen-toggle
         title: "Touchscreen Toggle"
         blurb: "GNOME Shell extension to enable or disable touchscreen touch input at runtime from Quick Settings on Wayland, for devices without a proper tablet-mode switch."
         lang: JavaScript
         years: "2026"
+        image: /images/apps/touchscreen-toggle.jpg
       - name: Transcriber
         title: "Transcriber"
         blurb: "Meeting transcription and notes for Linux: captures audio through PipeWire, transcribes via any OpenAI-compatible API, and drafts notes live while the meeting runs, without inviting an AI bot into the call or sending audio to someone else's cloud."
