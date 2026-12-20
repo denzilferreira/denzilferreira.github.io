@@ -162,7 +162,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    margin-top: 1rem;
+    margin: 0.75rem 0;
     padding: 0.45rem 0.8rem;
     border: 1px solid var(--border);
     border-radius: var(--radius);
