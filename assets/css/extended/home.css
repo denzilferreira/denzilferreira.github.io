@@ -140,3 +140,19 @@
         box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 16%, transparent);
     }
 }
+
+/* notes: Mastodon replies callout */
+.post-mastodon-replies {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 1.5rem 0;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--entry);
+}
+.post-mastodon-replies svg {
+    flex: 0 0 auto;
+    color: var(--primary);
+}
