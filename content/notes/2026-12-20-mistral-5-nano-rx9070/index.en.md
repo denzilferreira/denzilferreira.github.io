@@ -3,7 +3,13 @@ title: "Mistral 5 Nano on a single RX 9070: the llama.cpp config that works"
 date: 2026-12-20
 lastmod: 2026-12-20
 summary: "Running NemoChonk-Nano-95B-A7B (Mistral 5 Nano) on one 16 GB AMD GPU with 64 GB of system RAM: the exact llama.cpp flags, measured numbers, and the optimizations that did and did not work — including a vision-vs-prefix-cache mixup and dropping the MTP draft head."
+cover:
+  image: images/mistral-preview.png
+  relative: true
+  hidden: true
 ---
+
+![Mistral AI logo](images/mistral-logo.png)
 
 Mistral 5 Nano (`NemoChonk-Nano-95B-A7B-Preview`) landed on December 17, 2026 — a 95 B-parameter mixture-of-experts model with only ~7 B active per token, native sparse attention, MTP, and vision. Three days later it runs as the daily driver on my Fedora box: one Radeon RX 9070 (16 GB VRAM) and 64 GB of DDR5. Here is the configuration that works, with measured numbers.
 
