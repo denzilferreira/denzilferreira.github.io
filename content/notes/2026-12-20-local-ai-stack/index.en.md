@@ -159,10 +159,6 @@ editor.add({
 
 The model calls it like any other tool — asks for a size and a prompt, gets back `Saved …/2026-12-20T21-17-00-a-minimalist-blog-banner….png (1280x672, seed 3524815820882047000)`. The seed in the return value means "make it again but with the other hat" works. OpenCode hot-reloads plugins, so the tool appeared in the running session without a restart; both images above went through it.
 
-## One honest caveat
-
-While wiring the fourth service up I found the ASR unit dead — it had exited cleanly (`status 0/SUCCESS`) hours earlier and systemd's `Restart=on-failure` politely left it gone, because a clean exit is not a failure. `enabled` means "starts at boot", not "stays up". A service that should never die needs either `Restart=always` or a health-check watchdog; the ASR unit now has the former. Every service in the table got a curl-through smoke test before I called it done, which is how I'd recommend ending any "and one more thing" evening.
-
 ## Summary
 
 A 95B-param MoE language model with vision, a speech recognizer, a voice, and an image generator — four models, four runtimes, one 16 GB AMD GPU, one key, one Tailscale hop, zero cloud calls. The glue is boring on purpose: systemd units, GGUF files, OpenAI-shaped endpoints. The interesting parts are the budgets — DDR5 bandwidth for the language model's experts, a five-minute VRAM lease for the diffusion model, and a CPU-only docker container for the thing that doesn't deserve GPU time at all. Total measured cost of the image stack joining the party: nobody notices. Eight seconds per picture, and the fox agrees.
