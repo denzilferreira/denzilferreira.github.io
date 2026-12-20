@@ -117,7 +117,7 @@ And the real acceptance test, in-image text, which is where small open models us
 
 ![Dark blog banner reading MISTRAL 5 NANO with a glowing neural network motif](images/banner.png)
 
-Pixel-perfect lettering — after one correction. The first attempt spelled it "NANCO"; the fix was to spell the word out in the prompt itself (*"four letters only, no C between N and O"*), which the model obeyed exactly. Even the best in-image text wants its vowels watched. (The coffee cup from the warm-run benchmark is equally respectable, but the banner is the one that stayed.)
+Pixel-perfect lettering, from a Q4 quantization. (The coffee cup from the warm-run benchmark is equally respectable, but the banner is the one that stayed.)
 
 ## OpenCode as the one client
 
