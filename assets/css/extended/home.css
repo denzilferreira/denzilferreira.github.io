@@ -141,33 +141,21 @@
     }
 }
 
-/* notes: Mastodon replies callout */
-.post-mastodon-replies {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin: 1.5rem 0;
-    padding: 0.8rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--entry);
-}
-.post-mastodon-replies svg {
-    flex: 0 0 auto;
-    color: var(--primary);
-}
-
 /* notes: Share to Mastodon button (official share.joinmastodon.org) */
+.post-mastodon-share-row {
+    text-align: right;
+}
 .post-mastodon-share {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    margin: 0.75rem 0;
-    padding: 0.45rem 0.8rem;
+    gap: 0.3rem;
+    margin: 0.5rem 0;
+    padding: 0.25rem 0.5rem;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     color: var(--primary);
     text-decoration: none;
+    font-size: 0.8rem;
 }
 .post-mastodon-share:hover {
     background: var(--entry);
