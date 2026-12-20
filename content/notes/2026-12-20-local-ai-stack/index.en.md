@@ -24,7 +24,7 @@ cover:
 
 Four different runtimes, one pattern: each is a systemd user unit, `enabled` at boot, listening with the same API key, exposing an OpenAI-compatible endpoint. Nothing talks to a cloud API; the laptop and phone reach the box over Tailscale and it might as well be a SaaS.
 
-{{<mermaid>}}
+{{< mermaid >}}
 flowchart LR
   laptop["💻 Laptop — OpenCode"]
   phone["📱 Phone"]
@@ -55,7 +55,7 @@ flowchart LR
   p8080 --- pcache
   p8081 --- asrm
   p8083 --- sdw --> sdb
-{{</mermaid>}}
+{{< /mermaid >}}
 
 The language model gets [its own write-up](../2026-12-20-mistral-5-nano-rx9070) — ~24 t/s decode, ~400 t/s prefill, 256K context, experts streamed from RAM. The other three are small enough to describe honestly in one sitting.
 
