@@ -156,3 +156,19 @@
     flex: 0 0 auto;
     color: var(--primary);
 }
+
+/* notes: Share to Mastodon button (official share.joinmastodon.org) */
+.post-mastodon-share {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    padding: 0.45rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--primary);
+    text-decoration: none;
+}
+.post-mastodon-share:hover {
+    background: var(--entry);
+}
