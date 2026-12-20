@@ -2,7 +2,7 @@
 title: "Mistral 5 Nano on a single RX 9070: the llama.cpp config that works"
 date: 2026-12-20
 lastmod: 2026-12-20
-summary: "Running NemoChonk-Nano-95B-A7B (Mistral 5 Nano) on one 16 GB AMD GPU with 64 GB of system RAM: the exact llama.cpp flags, measured numbers, and the optimizations that did and did not work — including dropping vision and the MTP draft head."
+summary: "Running NemoChonk-Nano-95B-A7B (Mistral 5 Nano) on one 16 GB AMD GPU with 64 GB of system RAM: the exact llama.cpp flags, measured numbers, and the optimizations that did and did not work — including a vision-vs-prefix-cache mixup and dropping the MTP draft head."
 ---
 
 Mistral 5 Nano (`NemoChonk-Nano-95B-A7B-Preview`) landed on December 17, 2026 — a 95 B-parameter mixture-of-experts model with only ~7 B active per token, native sparse attention, MTP, and vision. Three days later it runs as the daily driver on my Fedora box: one Radeon RX 9070 (16 GB VRAM) and 64 GB of DDR5. Here is the configuration that works, with measured numbers.
@@ -24,6 +24,7 @@ llama.cpp **b13534, Vulkan nightly** (the architecture merged in master on day o
 ```bash
 llama-server \
   --model NemoChonk-Nano-95B-A7B-Preview-UD-IQ3_XXS.gguf \
+  --mmproj mmproj-F16.gguf --no-mmproj-offload \
   --alias mistral-5-nano \
   --ctx-size 262144 --cpu-moe --n-gpu-layers 99 \
   --cache-type-k q8_0 --cache-type-v q8_0 \
@@ -36,11 +37,12 @@ llama-server \
 What each choice does:
 
 - `--cpu-moe` + `-ngl 99` — experts from RAM, everything else on the GPU. The decode path is DDR5-bandwidth-bound no matter which GPU backend you use.
+- `--mmproj` + `--no-mmproj-offload` — vision enabled, but the F16 encoder kept on the CPU: on the GPU it ate 3.3 GB of VRAM and *dropped* prefill from 380 to 257 t/s. On the CPU it costs nothing measurable.
 - `--ctx-size 262144` — the model officially supports 1M tokens, but its sparse attention (DSA) plus only 8 of 72 layers keeping KV makes context cheap: ~1.5 GB per 128K. 256K fits with headroom.
 - `q8_0` KV cache — halves KV memory, near-lossless.
 - `-ub 8192` — the single biggest prefill win: **180 → 380 t/s**. 16384 adds nothing more.
-- `-cram` + `--cache-disk` — a small RAM prompt cache backed by a large NVMe tier, so exact prompt prefixes reload from disk instead of re-prefilling, even across restarts.
-- `--cache-reuse 256` — cross-request prefix reuse (KV shifting). This is the one that matters for agent use; see the vision trade-off below.
+- `-cram` + `--cache-disk` — a small RAM prompt cache backed by a large NVMe tier. Exact prompt prefixes reload from disk instead of re-prefilling, even across restarts. **This is the one that matters for agent use** — see the vision mixup below.
+- `--cache-reuse 256` — additional cross-request reuse via KV shifting, for prefixes that are *misaligned* in the slot. Silently disabled while a vision projector is loaded; harmless to keep.
 - Sampling follows Mistral's model card: `temp 1.0, top_p 1.0, min-p 0.005`.
 
 ## Measured results
@@ -52,16 +54,19 @@ What each choice does:
 | Prefill, 4K prompt | ~400 t/s |
 | Prefill, at 35K / 70K context depth | 397 / 399 t/s |
 | Prefix reuse (shared 16K prefix, different question) | 14,381 / 16,429 tokens reused (87%) |
+| Same test after a full restart (cold RAM, disk tier only) | 16,425 / 16,429 tokens reused |
 
 The row to care about is the prefill depth one: **throughput is flat with context depth.** Dense attention degrades as the cache grows; here it doesn't, because Nano's native sparse attention selects its top-k cells per token — and it works on Vulkan. MoE buys parameter efficiency, not context efficiency; the flat curve is the sparse attention doing its job.
 
-## Second round: dropping vision and the MTP draft head
+## Second round: a vision mixup, and dropping the MTP draft head
 
-My first working config had vision (`--mmproj`) and the MTP speculative draft head enabled. A controlled A/B the next day removed both.
+My first working config had vision (`--mmproj`) and the MTP speculative draft head enabled. Testing the next day removed both — and then a further test put vision back, which is the more instructive story.
 
-**Vision off, on purpose.** llama.cpp disables cross-chat prefix reuse (`--cache-reuse`) whenever a vision projector is loaded. That was invisible until I watched an OpenCode chat cold-prefill ~155,000 tokens — its system prompt plus nine MCP servers' tool schemas — for eight and a half minutes before the first word. Within a single chat, follow-ups are fast (the slot keeps its KV), but every *new* chat re-prefilled the whole stable prefix because the only mechanism that could reuse it was switched off by the multimodal path. Dropping `--mmproj` re-enables `--cache-reuse`, and the shared-prefix test above (87% reused) confirms it. For a mostly-text agent box, fast session starts beat occasional image input. The `mmproj-F16.gguf` file stays on disk; re-enabling vision is one flag.
+**The vision-vs-cache mixup.** llama.cpp logs a warning whenever a vision projector is loaded: `cache_reuse is not supported by multimodal, it will be disabled`. Around the same time I watched an OpenCode chat cold-prefill ~155,000 tokens — its system prompt plus nine MCP servers' tool schemas — for eight and a half minutes before the first word. The warning looked like the obvious culprit: drop `--mmproj`, re-enable `--cache-reuse`, get fast starts. And it did get fast starts, so I wrote vision off as the price.
 
-Worth noting what vision-on cost even aside from the cache: loading the F16 encoder on the GPU ate 3.3 GB of VRAM and *dropped* prefill from 380 to 257 t/s, so I had already pinned it to CPU (`--no-mmproj-offload`). Turning it off entirely just reclaimed the rest.
+It was the wrong causal story. A controlled test with vision *back on* showed the warning is mostly noise for this workload: llama.cpp has two prefix-reuse mechanisms, and the multimodal path only disables one of them. `--cache-reuse` does KV *shifting* — rescuing a prefix that sits misaligned inside a slot, e.g. after a conversation branches. The **prompt cache** (`-cram` plus the `--cache-disk` NVMe tier) stores KV snapshots keyed by exact token prefix — and that is untouched by multimodal. Agent prompts are byte-identical up to the user message, so exact-match snapshots cover them. Measured with vision loaded: a shared 16K prefix reused 14,381 / 16,429 tokens (87%), and after a full restart with cold RAM the disk tier brought back 16,425 / 16,429. Decode and prefill unchanged (~24 and ~400 t/s). The real fix for the eight-minute starts was the disk cache tier, which simply did not exist yet when I made the vision call. Vision is back on; the encoder stays on CPU (`--no-mmproj-offload`), where it costs nothing measurable.
+
+The general lesson: when two changes land near each other and a symptom disappears, attribute carefully — I "fixed" the wrong thing and banked a false trade-off (fast chats *or* vision) for a day.
 
 **MTP off, because it didn't earn its keep.** With the draft head and 2 draft tokens, acceptance was a healthy ~55% (mean length 2.1) — yet a fresh-instance A/B showed no gain:
 
@@ -81,4 +86,4 @@ The reason is `--cpu-moe` again: the MTP draft head *also* streams its experts f
 
 ## Summary
 
-A 95B MoE at ~24 t/s with 256K context and tool calling on one 16 GB consumer GPU and 64 GB of RAM — mostly thanks to `--cpu-moe`, a well-timed `-ub 8192`, and the model's own sparse attention. The two features I started with, vision and MTP, both turned out to be net negatives *for this workload on this hardware*: vision because it disables the prefix reuse that agent chats depend on, MTP because the draft head pays the same RAM-bandwidth tax it was meant to dodge. The remaining ceiling is memory bandwidth, and no backend swap will negotiate with physics.
+A 95B MoE at ~24 t/s with 256K context, vision and tool calling on one 16 GB consumer GPU and 64 GB of RAM — mostly thanks to `--cpu-moe`, a well-timed `-ub 8192`, the model's own sparse attention, and a disk-backed prompt cache that makes agent session starts nearly free. Of the two features I started experimenting by removing, only one stayed removed: MTP, because the draft head pays the same RAM-bandwidth tax it was meant to dodge. Vision came back once I understood that the prompt cache, not `cache_reuse`, is what actually saves the prefix. The remaining ceiling is memory bandwidth, and no backend swap will negotiate with physics.
