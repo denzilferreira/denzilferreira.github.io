@@ -2,6 +2,7 @@
 title: "GNOME Shell extensions: battery time and touchscreen toggle"
 date: 2026-12-19
 summary: "Notes on two small GNOME Shell extensions: remaining battery time in the top bar, and toggling touchscreen input from Quick Settings."
+mastodon: https://techhub.social/@denzilferreira/117819305483786716
 ---
 
 Two small GNOME Shell extensions I published in December 2026. Both are plain JavaScript with no external dependencies, licensed GPL-3.0.
