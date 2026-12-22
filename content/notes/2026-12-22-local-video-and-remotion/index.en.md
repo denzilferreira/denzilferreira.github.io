@@ -2,7 +2,7 @@
 title: "One GPU, five models: local video generation and Remotion on an RX 9070"
 date: 2026-12-22
 lastmod: 2026-12-22
-summary: "Adding a 5B video model and a local React-to-MP4 renderer to the self-hosted AI box: FastWan 2.2 at ~27 s for 2 s 480p and ~55 s for 5 s 480p with Nano still resident on 8.4 GiB, ~3 min for 5 s 720p, the ffmpeg-free H.264 fix, and a Remotion pipeline wired to the same stack."
+summary: "A 5B video model and a local React-to-MP4 renderer join the self-hosted AI box: FastWan 2.2 at ~27 s for 2 s 480p and ~55 s for 5 s 480p with Nano resident on 8.4 GiB, ~3 min for 5 s 720p, the ffmpeg-free H.264 fix, and a Remotion pipeline on the same stack."
 cover:
   image: images/banner.png
   relative: true
@@ -56,7 +56,7 @@ flowchart LR
   p8084 --- ww
 {{< /mermaid >}}
 
-Two runtime notes from opening the ports. First, Z-Image and FastWan were originally bound to `127.0.0.1`; switching them to `0.0.0.0` was not enough for the MagicDNS hostname. `sd-server` has a DNS-rebinding guard that only accepts `Host` headers that are IP literals, `localhost`, or explicitly allowlisted origins, so a hostname request got `403 {"error":"Request origin is not allowed"}`. Adding `--cors-origins http://koivo.tail525c0e.ts.net:8083,https://koivo.tail525c0e.ts.net:8083` (and the `:8084` pair) fixed it. IP access worked the whole time.
+One deployment detail: binding Z-Image and FastWan to `0.0.0.0` is not enough for the MagicDNS hostname. `sd-server` has a DNS-rebinding guard that only accepts `Host` headers that are IP literals, `localhost`, or explicitly allowlisted origins, so a hostname request gets `403 {"error":"Request origin is not allowed"}`. Allowing the MagicDNS origins with `--cors-origins http://koivo.tail525c0e.ts.net:8083,https://koivo.tail525c0e.ts.net:8083` (and the `:8084` pair) keeps both IP and hostname access working.
 
 ## Video: FastWan 2.2 TI2V-5B
 
@@ -91,13 +91,13 @@ The API is sd-server's native async family, not OpenAI-shaped: `POST /sdcpp/v1/v
 
 ### The missing H.264 encoder
 
-The first render finished its diffusion work in 26.7 s and then failed at the last step:
+sd-server writes MP4 through FFmpeg with `-c:v libx264`, but Fedora's `ffmpeg-free` ships decoders and `libopenh264` without `libx264`:
 
 ```text
 FFmpeg exited with status 8: Unknown encoder 'libx264'
 ```
 
-Fedora's `ffmpeg-free` ships decoders and `libopenh264`, but not `libx264`, and sd-server hardcodes `-c:v libx264` for MP4 output. Rather than installing a full third-party FFmpeg, the fix is a small wrapper selected with `SD_FFMPEG_PATH`:
+Rather than installing a full third-party FFmpeg, the unit points `SD_FFMPEG_PATH` at a small wrapper:
 
 ```bash
 #!/usr/bin/env bash
@@ -125,24 +125,24 @@ All video numbers below are with **all five services running** — `mistral-nano
 | 5.06 s text-to-video | 1280×720 | 81 | 2.6 s | 16.0 s | 172.8 s | 14.80 GiB | 1.12 GiB | **193 s** (~3.2 min) |
 | 2.06 s image-to-video | 832×480 | 33 | 1.1 s (+ image encode) | 3.2 s | 19.6 s | 14.32 GiB | 1.60 GiB | **25 s** |
 
-**VAE decode is the bottleneck**, not the diffusion model: 70–90% of wall time goes into decoding latent frames back to pixels. Larger tiles made it worse — a single 832×480 tile decoded in 24.7 s versus 19.4 s at 256×256 — so the default small tiling stays. The practical rule: 480p clips are roughly a minute for five seconds; 720p is a patient coffee-break render, not a preview loop.
+**VAE decode is the bottleneck**, not the diffusion model: 70–90% of wall time goes into decoding latent frames back to pixels. The default 256×256 tiling is deliberate: larger tiles cost more memory and decode slower (a single 832×480 tile took 24.7 s versus 19.4 s at 256×256). The practical rule: 480p clips are roughly a minute for five seconds; 720p is a patient coffee-break render, not a preview loop.
 
-{{< video src="images/lantern.mp4" poster="images/lantern-poster.jpg" caption="FastWan 2.2 TI2V-5B — text-to-video, 81 frames at 832×480 (5.06 s), 55 s with Nano still resident." >}}
+{{< video src="images/lantern.mp4" poster="images/lantern-poster.jpg" caption="FastWan 2.2 TI2V-5B — text-to-video, 81 frames at 832×480 (5.06 s), rendered in 55 s with all services running." >}}
 
-{{< video src="images/paper-boat.mp4" poster="images/paper-boat-poster.jpg" caption="FastWan 2.2 TI2V-5B — text-to-video, 81 frames at 1280×720 (5.06 s), 193 s with Nano still resident." >}}
+{{< video src="images/paper-boat.mp4" poster="images/paper-boat-poster.jpg" caption="FastWan 2.2 TI2V-5B — text-to-video, 81 frames at 1280×720 (5.06 s), rendered in 193 s with all services running." >}}
 
 Image-to-video takes a still as the first frame. Here the starting point is a Z-Image Turbo still (832×480, generated in ~8 s warm), animated by FastWan:
 
-{{< video src="images/lantern-i2v.mp4" poster="images/lantern-i2v-poster.jpg" caption="Image-to-video: a Z-Image still of a snowy lantern street becomes a 33-frame, 2.06 s clip in ~25 s (including VAE encoding of the first frame), with Nano resident." >}}
+{{< video src="images/lantern-i2v.mp4" poster="images/lantern-i2v-poster.jpg" caption="Image-to-video: a Z-Image still of a snowy lantern street becomes a 33-frame, 2.06 s clip in ~25 s (including VAE encoding of the first frame) with all services running." >}}
 
-## VRAM etiquette, updated
+## VRAM etiquette
 
-The earlier rule — stop Nano before a real clip — is gone. A few changes let all five services stay up while FastWan renders:
+All five services stay up while FastWan renders. Three placements make the 16 GB card fit, and a residency TTL covers the rest:
 
-- **Nano's main model stays on the discrete GPU; its vision projector moves to the iGPU.** `--device Vulkan1` pins the 95B MoE's attention and dense layers to the RX 9070; `--mmproj-device Vulkan0` puts the 1.67 GiB mmproj on the Ryzen's Raphael iGPU. Nano's discrete-GPU footprint drops from 10.9 GiB to **8.4 GiB**, leaving ~6.6 GiB free at idle. The trade-off: encoding a 1 MP image takes ~59 s on the iGPU (62 s on CPU, 5 s on the dGPU), fine for occasional images. The iGPU has 512 MiB dedicated VRAM plus 30.9 GiB of GTT, and already drives the desktop (~2 GB); it is useful for small auxiliary pieces, but not for the big diffusion models — Z-Image on its 2 CUs did not finish a 1024×1024 image in 5 minutes. LFM3 on the iGPU was also slower than CPU (~2.9 s vs 2.1 s for a 17.7 s clip).
-- **LFM3 Audio moved to the CPU.** `-ngl 0 --device none --no-mmproj-offload --no-op-offload` frees its 1.96 GiB of VRAM at zero GPU cost. CPU transcription is ~1.2–2.1 s for a 12–18 s clip versus 0.23 s warm on the GPU — a fair trade for freeing 2 GiB.
-- **FastWan runs under a 7 GiB VRAM budget.** `--offload-to-cpu` keeps its ~12 GB of weights in RAM; `--max-vram 7` caps device allocations. With Nano still at 10.9 GiB, that cap was too tight: the VAE decode spilled to host memory and a 5 s 480p clip slowed from 56 s to 237 s. With Nano at 8.4 GiB, the same 7 GiB budget fits cleanly and restores baseline speed (55 s for 5 s 480p, 25 s for 2 s 480p, 193 s for 5 s 720p).
-- **Z-Image and FastWan remain bursty, not co-resident.** `--weight-residency-ttl 300` releases weights from RAM and VRAM five minutes after the last job, and idle servers hold ~0 VRAM. Z-Image peaks around 4.2 GiB on top of Nano (~12.5 GiB card total), while FastWan peaks at 14.2–14.8 GiB; each fits alongside Nano, but running both diffusion jobs at once still does not — they share one 16 GB card with roughly 1–1.7 GiB to spare. The 64 GB of DDR5 is never the constraint: ~35 GiB stays available even with Nano, FastWan, and the rest loaded.
+- **Nano's main model runs on the discrete GPU; its vision projector runs on the iGPU.** `--device Vulkan1` pins the 95B MoE's attention and dense layers to the RX 9070; `--mmproj-device Vulkan0` puts the 1.67 GiB mmproj on the Ryzen's Raphael iGPU. Nano's discrete-GPU footprint is **8.4 GiB**, leaving ~6.6 GiB free at idle. The trade-off: encoding a 1 MP image takes ~59 s on the iGPU at 2 CUs (62 s on CPU, 5 s on the dGPU), fine for occasional images. The iGPU has 512 MiB dedicated VRAM plus 30.9 GiB of GTT and already drives the desktop (~2 GB); it suits small auxiliary pieces, while the large diffusion models stay on the RX 9070.
+- **LFM3 Audio runs on the CPU.** `-ngl 0 --device none --no-mmproj-offload --no-op-offload` uses zero discrete-GPU VRAM. CPU transcription is ~1.2–2.1 s for a 12–18 s clip versus 0.23 s warm on the GPU — a fair trade for freeing 2 GiB.
+- **FastWan runs under a 7 GiB VRAM budget.** `--offload-to-cpu` keeps its ~12 GB of weights in RAM; `--max-vram 7` caps device allocations so the 5B diffusion model and tiled VAE decode fit beside Nano's 8.4 GiB. That gives 55 s for 5 s 480p, 25 s for 2 s 480p, and 193 s for 5 s 720p.
+- **Z-Image and FastWan are bursts, not co-residents.** `--weight-residency-ttl 300` releases weights from RAM and VRAM five minutes after the last job, and idle servers hold ~0 VRAM. Z-Image peaks around 4.2 GiB on top of Nano (~12.5 GiB card total), while FastWan peaks at 14.2–14.8 GiB; each fits alongside Nano, but the two diffusion jobs are not meant to render at once — one 16 GB card leaves only 1–1.7 GiB free under FastWan. The 64 GB of DDR5 is never the constraint: ~35 GiB stays available with everything loaded.
 
 ## One tool for both directions: `wan_generate`
 
@@ -153,7 +153,7 @@ Saved ~/Videos/generated/2026-12-22T15-52-03-the-red-paper-lantern-sways-gently-
   (832x480, 33 frames @ 16 fps, ~2.06 s, seed 4242)
 ```
 
-Both text-to-video and image-to-video went through the tool end-to-end. The image path accepts PNG, JPEG, or WebP — typically the output of `zimage.generate` from the Z-Image plugin.
+The same tool covers text-to-video and image-to-video. The image path accepts PNG, JPEG, or WebP — typically the output of `zimage.generate` from the Z-Image plugin.
 
 ## Remotion: the non-model half
 
@@ -215,4 +215,4 @@ Copy the chosen assets into the project's `public/` folder, reference them with 
 
 ## Summary
 
-All five services and the renderer stay up together, behind one key on ports 8080–8084, reachable across the LAN and tailnet. The new pieces fit the same pattern as the first four: GGUF weights, a systemd unit, an async HTTP job, and a thin OpenCode tool. The measured reality is modest and useful — with Nano still holding 8.4 GiB of the RX 9070, a 2 s 480p clip takes ~27 s, 5 s at 480p 55 s, 5 s at 720p about three minutes, and a 6 s 720p Remotion composition 3.4 s on the CPU, while LFM3 transcribes on CPU and Nano's vision projector lives on the iGPU. FastWan provides the motion; Remotion makes it presentable.
+All five services and the renderer run together, behind one key on ports 8080–8084, reachable across the LAN and tailnet. The stack follows one pattern: GGUF weights, a systemd unit, an async HTTP job, and a thin OpenCode tool. FastWan delivers short clips with Nano holding 8.4 GiB of the RX 9070 — 2 s at 480p in ~27 s, 5 s at 480p in 55 s, 5 s at 720p in about three minutes — while LFM3 transcribes on CPU, Nano's vision projector runs on the iGPU, and Remotion renders a 6 s 720p composition in 3.4 s on the CPU. FastWan provides the motion; Remotion makes it presentable.
