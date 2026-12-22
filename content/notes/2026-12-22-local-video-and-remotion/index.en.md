@@ -2,7 +2,7 @@
 title: "One GPU, five models: local video generation and Remotion on an RX 9070"
 date: 2026-12-22
 lastmod: 2026-12-22
-summary: "Adding a 5B video model and a local React-to-MP4 renderer to the self-hosted AI box: FastWan 2.2 at ~25 s for 2 s 480p, ~56 s for 5 s 480p, ~3 min for 5 s 720p, the ffmpeg-free H.264 fix, and a Remotion pipeline wired to the same stack."
+summary: "Adding a 5B video model and a local React-to-MP4 renderer to the self-hosted AI box: FastWan 2.2 at ~27 s for 2 s 480p and ~55 s for 5 s 480p with Nano still resident on 8.4 GiB, ~3 min for 5 s 720p, the ffmpeg-free H.264 fix, and a Remotion pipeline wired to the same stack."
 cover:
   image: images/banner.png
   relative: true
@@ -17,30 +17,33 @@ cover:
 
 | Port | Runtime | Model | Job |
 | --- | --- | --- | --- |
-| 8080 | llama.cpp (Vulkan) | Mistral 5 Nano (95B-A7B MoE), UD-IQ3_XXS | chat, agents, vision |
-| 8081 | llama.cpp (Vulkan) | LFM3 Audio 2B, Q4_K_M | speech recognition |
+| 8080 | llama.cpp (Vulkan1 + iGPU vision) | Mistral 5 Nano (95B-A7B MoE), UD-IQ3_XXS | chat, agents, vision |
+| 8081 | llama.cpp (CPU, `--device none`) | LFM3 Audio 2B, Q4_K_M | speech recognition |
 | 8082 | Kokoro FastAPI (Docker, CPU) | Kokoro-82M | text-to-speech |
-| 8083 | stable-diffusion.cpp (Vulkan) | Z-Image Turbo, Q4_K + Qwen3-4B | image generation |
-| 8084 | stable-diffusion.cpp (Vulkan) | FastWan 2.2 TI2V-5B, Q8_0 + UMT5-XXL Q8_0 + Wan2.2 VAE | video generation |
+| 8083 | stable-diffusion.cpp (Vulkan1, bursty) | Z-Image Turbo, Q4_K + Qwen3-4B | image generation |
+| 8084 | stable-diffusion.cpp (Vulkan1, 7 GiB budget) | FastWan 2.2 TI2V-5B, Q8_0 + UMT5-XXL Q8_0 + Wan2.2 VAE | video generation |
 
 All five are systemd user units, enabled at boot, listening on `0.0.0.0` behind one shared bearer key. They answer on the LAN (`http://192.168.86.217:8084`) and over Tailscale, both by IP and by MagicDNS name (`http://koivo.tail525c0e.ts.net:8084`). Z-Image and FastWan run the same `sd-server` binary — stable-diffusion.cpp's server gained video generation, so video needed no new runtime at all.
+
+The work is split three ways: the RX 9070 (Vulkan1) holds Nano's main model and bursts Z-Image and FastWan onto the card; the Ryzen 7800X3D's Raphael iGPU (Vulkan0, 2 CUs, 30.9 GiB of GTT) drives the desktop and holds Nano's vision projector; the CPU runs LFM3 Audio, Kokoro, and Remotion.
 
 {{< mermaid >}}
 flowchart LR
   laptop["💻 Laptop — OpenCode<br/>one shared API key"]
   phone["📱 Phone"]
 
-  subgraph koivo["koivo — Fedora · RX 9070 16 GB · DDR5 64 GB"]
+  subgraph koivo["koivo — Fedora · RX 9070 16 GB + Raphael iGPU · DDR5 64 GB"]
     direction LR
-    p8080[":8080 llama.cpp Vulkan<br/><b>Mistral 5 Nano</b> · chat + vision"]
-    p8081[":8081 llama.cpp Vulkan<br/><b>LFM3 Audio 2B</b> · speech recognition"]
+    p8080[":8080 llama.cpp Vulkan1<br/><b>Mistral 5 Nano</b> · chat + vision"]
+    p8081[":8081 llama.cpp CPU<br/><b>LFM3 Audio 2B</b> · speech recognition"]
     p8082[":8082 Docker, CPU only<br/><b>Kokoro-82M</b> · text-to-speech"]
-    p8083[":8083 sd-server Vulkan<br/><b>Z-Image Turbo</b> · images"]
-    p8084[":8084 sd-server Vulkan<br/><b>FastWan 2.2 TI2V-5B</b> · video"]
+    p8083[":8083 sd-server Vulkan1<br/><b>Z-Image Turbo</b> · images"]
+    p8084[":8084 sd-server Vulkan1 · 7 GiB cap<br/><b>FastWan 2.2 TI2V-5B</b> · video"]
     rem["Remotion 4 — Node + headless Chromium + FFmpeg<br/>CPU only · deterministic MP4"]
+    igpu["Raphael iGPU (Vulkan0) · 512 MiB + 30.9 GiB GTT<br/>desktop + Nano vision projector"]
     exp["Nano experts IQ3_XXS ≈ 41 GB<br/>in system RAM"]
     zw["Z-Image Q4_K + Qwen3-4B<br/>streamed from RAM, 5 min TTL"]
-    ww["FastWan Q8_0 + UMT5-XXL + VAE ≈ 12 GB<br/>streamed from RAM, Nano stopped"]
+    ww["FastWan Q8_0 + UMT5-XXL + VAE ≈ 12 GB<br/>streamed from RAM, 7 GiB VRAM budget"]
   end
 
   laptop --> p8080 & p8081 & p8082 & p8083 & p8084
@@ -48,6 +51,7 @@ flowchart LR
   phone --> p8080
 
   p8080 -.stream per token.-> exp
+  p8080 -.vision projector.-> igpu
   p8083 --- zw
   p8084 --- ww
 {{< /mermaid >}}
@@ -71,7 +75,7 @@ sd-server \
   --diffusion-model FastWan2.2-TI2V-5B-q8_0.gguf \
   --vae wan2.2_vae.safetensors \
   --t5xxl umt5-xxl-encoder-Q8_0.gguf \
-  --offload-to-cpu --max-vram 0 \
+  --offload-to-cpu --max-vram 7 \
   --attn-type diffusion=flash \
   --sampling-method lcm --steps 3 --cfg-scale 1.0 \
   --sigmas 1,0.757,0.522,0 \
@@ -80,6 +84,8 @@ sd-server \
   --listen-ip 0.0.0.0 --cors-origins http://koivo.tail525c0e.ts.net:8084 \
   --listen-port 8084 --api-key-file ~/.config/lfm3-audio/api_key
 ```
+
+`--offload-to-cpu` keeps the ~12 GB of weights in RAM and streams them in; `--max-vram 7` caps the device budget so the 5B diffusion model and tiled VAE decode fit beside Nano's 8.4 GiB on the 16 GB card.
 
 The API is sd-server's native async family, not OpenAI-shaped: `POST /sdcpp/v1/vid_gen` returns a job, `GET /sdcpp/v1/jobs/{id}` reports progress, and the finished job carries a base64 MP4. Frames snap to `4n+1`, so 81 frames at 16 fps is a 5.06 s clip. (The OpenAI and A1111 endpoints on sd-server remain image-only.)
 
@@ -110,32 +116,33 @@ The output is H.264 Constrained Baseline in `yuv420p` — less compression-effic
 
 ## Measured on the RX 9070
 
-All video numbers are with `mistral-nano.service` stopped (Nano holds ~14.6 GB of the 16.3 GB VRAM once loaded) and Z-Image idle. Wall time is submit-to-saved-MP4.
+All video numbers below are with **all five services running** — `mistral-nano.service` resident at 8.4 GiB on the RX 9070 (vision projector on the iGPU), LFM3 Audio on CPU, Z-Image idle. Wall time is submit-to-saved-MP4; peak and free VRAM come from `/sys/class/drm/card1/device/mem_info_vram_*`.
 
-| Clip | Resolution | Frames | Prompt | Sampling | VAE decode | Total wall |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2.06 s text-to-video | 832×480 | 33 | 1.1–2.2 s | 3.2–3.4 s | 19.4 s | **26 s** cold, ~24 s warm |
-| 5.06 s text-to-video | 832×480 | 81 | cached | 6.3 s | 47.5 s | **56 s** |
-| 5.06 s text-to-video | 1280×720 | 81 | 1.1 s | 16.1 s | 170.4 s | **190 s** (~3.2 min) |
-| 2.06 s image-to-video | 832×480 | 33 | 1.4 s (+0.7 s image encode) | 3.4 s | 19.5 s | **~28 s** |
+| Clip | Resolution | Frames | Prompt | Sampling | VAE decode | Peak card | Min free | Total wall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.06 s text-to-video | 832×480 | 33 | 1.1–3.2 s cold / 28 ms cached | 3.2–6.4 s | 19.3–20.7 s | 14.24 GiB | 1.68 GiB | **~27–30 s** |
+| 5.06 s text-to-video | 832×480 | 81 | 1.1 s | 6.4 s | 47.4 s | 14.59 GiB | 1.33 GiB | **55 s** |
+| 5.06 s text-to-video | 1280×720 | 81 | 2.6 s | 16.0 s | 172.8 s | 14.80 GiB | 1.12 GiB | **193 s** (~3.2 min) |
+| 2.06 s image-to-video | 832×480 | 33 | 1.1 s (+ image encode) | 3.2 s | 19.6 s | 14.32 GiB | 1.60 GiB | **25 s** |
 
 **VAE decode is the bottleneck**, not the diffusion model: 70–90% of wall time goes into decoding latent frames back to pixels. Larger tiles made it worse — a single 832×480 tile decoded in 24.7 s versus 19.4 s at 256×256 — so the default small tiling stays. The practical rule: 480p clips are roughly a minute for five seconds; 720p is a patient coffee-break render, not a preview loop.
 
-{{< video src="images/lantern.mp4" poster="images/lantern-poster.jpg" caption="FastWan 2.2 TI2V-5B — text-to-video, 81 frames at 832×480 (5.06 s), rendered in 56 s with Nano stopped." >}}
+{{< video src="images/lantern.mp4" poster="images/lantern-poster.jpg" caption="FastWan 2.2 TI2V-5B — text-to-video, 81 frames at 832×480 (5.06 s), 55 s with Nano still resident." >}}
 
-{{< video src="images/paper-boat.mp4" poster="images/paper-boat-poster.jpg" caption="FastWan 2.2 TI2V-5B — text-to-video, 81 frames at 1280×720 (5.06 s), rendered in 190 s." >}}
+{{< video src="images/paper-boat.mp4" poster="images/paper-boat-poster.jpg" caption="FastWan 2.2 TI2V-5B — text-to-video, 81 frames at 1280×720 (5.06 s), 193 s with Nano still resident." >}}
 
 Image-to-video takes a still as the first frame. Here the starting point is a Z-Image Turbo still (832×480, generated in ~8 s warm), animated by FastWan:
 
-{{< video src="images/lantern-i2v.mp4" poster="images/lantern-i2v-poster.jpg" caption="Image-to-video: a Z-Image still of a snowy lantern street becomes a 33-frame, 2.06 s clip in ~28 s (including VAE encoding of the first frame)." >}}
+{{< video src="images/lantern-i2v.mp4" poster="images/lantern-i2v-poster.jpg" caption="Image-to-video: a Z-Image still of a snowy lantern street becomes a 33-frame, 2.06 s clip in ~25 s (including VAE encoding of the first frame), with Nano resident." >}}
 
 ## VRAM etiquette, updated
 
-Nothing about the earlier truce changed:
+The earlier rule — stop Nano before a real clip — is gone. A few changes let all five services stay up while FastWan renders:
 
-- **Nano owns the card while it is up.** ~14.6 GB of 16.3 GB is its active working set. Z-Image's Q4_K burst mode still fits in the leftover headroom (~12.8 s cold, 8.3 s warm per image), but a video job wants the whole card. Stop `mistral-nano.service` before a real clip, start it again after.
-- **Both diffusion servers are bursty.** `--offload-to-cpu` keeps weights in RAM and streams them in; `--weight-residency-ttl 300` releases RAM and VRAM five minutes after the last job. Idle servers are effectively free.
-- **`--max-vram 0`** lets sd-server use the live free VRAM instead of a fixed budget, which is what makes the same unit work both on an empty card and in the ~4 GB leftover next to Nano.
+- **Nano's main model stays on the discrete GPU; its vision projector moves to the iGPU.** `--device Vulkan1` pins the 95B MoE's attention and dense layers to the RX 9070; `--mmproj-device Vulkan0` puts the 1.67 GiB mmproj on the Ryzen's Raphael iGPU. Nano's discrete-GPU footprint drops from 10.9 GiB to **8.4 GiB**, leaving ~6.6 GiB free at idle. The trade-off: encoding a 1 MP image takes ~59 s on the iGPU (62 s on CPU, 5 s on the dGPU), fine for occasional images. The iGPU has 512 MiB dedicated VRAM plus 30.9 GiB of GTT, and already drives the desktop (~2 GB); it is useful for small auxiliary pieces, but not for the big diffusion models — Z-Image on its 2 CUs did not finish a 1024×1024 image in 5 minutes. LFM3 on the iGPU was also slower than CPU (~2.9 s vs 2.1 s for a 17.7 s clip).
+- **LFM3 Audio moved to the CPU.** `-ngl 0 --device none --no-mmproj-offload --no-op-offload` frees its 1.96 GiB of VRAM at zero GPU cost. CPU transcription is ~1.2–2.1 s for a 12–18 s clip versus 0.23 s warm on the GPU — a fair trade for freeing 2 GiB.
+- **FastWan runs under a 7 GiB VRAM budget.** `--offload-to-cpu` keeps its ~12 GB of weights in RAM; `--max-vram 7` caps device allocations. With Nano still at 10.9 GiB, that cap was too tight: the VAE decode spilled to host memory and a 5 s 480p clip slowed from 56 s to 237 s. With Nano at 8.4 GiB, the same 7 GiB budget fits cleanly and restores baseline speed (55 s for 5 s 480p, 25 s for 2 s 480p, 193 s for 5 s 720p).
+- **Z-Image and FastWan remain bursty, not co-resident.** `--weight-residency-ttl 300` releases weights from RAM and VRAM five minutes after the last job, and idle servers hold ~0 VRAM. Z-Image peaks around 4.2 GiB on top of Nano (~12.5 GiB card total), while FastWan peaks at 14.2–14.8 GiB; each fits alongside Nano, but running both diffusion jobs at once still does not — they share one 16 GB card with roughly 1–1.7 GiB to spare. The 64 GB of DDR5 is never the constraint: ~35 GiB stays available even with Nano, FastWan, and the rest loaded.
 
 ## One tool for both directions: `wan_generate`
 
@@ -208,4 +215,4 @@ Copy the chosen assets into the project's `public/` folder, reference them with 
 
 ## Summary
 
-The RX 9070 now runs five resident models and a renderer, all behind one key on ports 8080–8084, reachable across the LAN and tailnet. The new pieces fit the same pattern as the first four: GGUF weights, a systemd unit, an async HTTP job, and a thin OpenCode tool. The measured reality is modest and useful — a 2 s 480p clip in ~25 s, 5 s at 480p in under a minute, 5 s at 720p in about three minutes, and a 6 s 720p Remotion composition in 3.4 s on the CPU. FastWan provides the motion; Remotion makes it presentable.
+All five services and the renderer stay up together, behind one key on ports 8080–8084, reachable across the LAN and tailnet. The new pieces fit the same pattern as the first four: GGUF weights, a systemd unit, an async HTTP job, and a thin OpenCode tool. The measured reality is modest and useful — with Nano still holding 8.4 GiB of the RX 9070, a 2 s 480p clip takes ~27 s, 5 s at 480p 55 s, 5 s at 720p about three minutes, and a 6 s 720p Remotion composition 3.4 s on the CPU, while LFM3 transcribes on CPU and Nano's vision projector lives on the iGPU. FastWan provides the motion; Remotion makes it presentable.
