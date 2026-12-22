@@ -23,7 +23,7 @@ cover:
 | 8083 | stable-diffusion.cpp (Vulkan1, bursty) | Z-Image Turbo, Q4_K + Qwen3-4B | image generation |
 | 8084 | stable-diffusion.cpp (Vulkan1, 7 GiB budget) | FastWan 2.2 TI2V-5B, Q8_0 + UMT5-XXL Q8_0 + Wan2.2 VAE | video generation |
 
-All five are systemd user units, enabled at boot, listening on `0.0.0.0` behind one shared bearer key. They answer on the LAN (`http://192.168.86.217:8084`) and over Tailscale, both by IP and by MagicDNS name (`http://koivo.tail525c0e.ts.net:8084`). Z-Image and FastWan run the same `sd-server` binary — stable-diffusion.cpp's server gained video generation, so video needed no new runtime at all.
+All five are systemd user units, enabled at boot, listening on `0.0.0.0` behind one shared bearer key. They answer on the LAN (`http://192.168.86.217:8084`) and over Tailscale. Z-Image and FastWan run the same `sd-server` binary — stable-diffusion.cpp's server gained video generation, so video needed no new runtime at all.
 
 The work is split three ways: the RX 9070 (Vulkan1) holds Nano's main model and bursts Z-Image and FastWan onto the card; the Ryzen 7800X3D's Raphael iGPU (Vulkan0, 2 CUs, 30.9 GiB of GTT) drives the desktop and holds Nano's vision projector; the CPU runs LFM3 Audio, Kokoro, and Remotion.
 
@@ -56,7 +56,7 @@ flowchart LR
   p8084 --- ww
 {{< /mermaid >}}
 
-One deployment detail: binding Z-Image and FastWan to `0.0.0.0` is not enough for the MagicDNS hostname. `sd-server` has a DNS-rebinding guard that only accepts `Host` headers that are IP literals, `localhost`, or explicitly allowlisted origins, so a hostname request gets `403 {"error":"Request origin is not allowed"}`. Allowing the MagicDNS origins with `--cors-origins http://koivo.tail525c0e.ts.net:8083,https://koivo.tail525c0e.ts.net:8083` (and the `:8084` pair) keeps both IP and hostname access working.
+One deployment detail: binding Z-Image and FastWan to `0.0.0.0` is not enough for access by hostname. `sd-server` has a DNS-rebinding guard that only accepts `Host` headers that are IP literals, `localhost`, or explicitly allowlisted origins, so a hostname request gets `403 {"error":"Request origin is not allowed"}`. Listing the server's HTTP and HTTPS origins in `--cors-origins` (`http://your-host:8083,https://your-host:8083` and the `:8084` pair) keeps both IP and hostname access working.
 
 ## Video: FastWan 2.2 TI2V-5B
 
@@ -81,7 +81,7 @@ sd-server \
   --sigmas 1,0.757,0.522,0 \
   --vae-tiling --vae-tile-size 256x256 \
   --weight-residency-ttl 300 \
-  --listen-ip 0.0.0.0 --cors-origins http://koivo.tail525c0e.ts.net:8084 \
+  --listen-ip 0.0.0.0 --cors-origins http://your-host:8084 \
   --listen-port 8084 --api-key-file ~/.config/lfm3-audio/api_key
 ```
 
