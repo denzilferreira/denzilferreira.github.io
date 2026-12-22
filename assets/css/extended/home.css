@@ -141,6 +141,24 @@
     }
 }
 
+/* notes: video shortcode */
+.post-video {
+    margin: 1.5rem 0;
+}
+.post-video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+    background: #000;
+}
+.post-video figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--secondary);
+    text-align: center;
+}
+
 /* notes: Share to Mastodon button (official share.joinmastodon.org) */
 .post-mastodon-share-row {
     text-align: right;

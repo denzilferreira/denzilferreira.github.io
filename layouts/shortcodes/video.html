@@ -1,0 +1,15 @@
+{{- $src := .Get "src" -}}
+{{- $res := .Page.Resources.GetMatch $src -}}
+{{- if not $res -}}{{- errorf "video shortcode: resource %q not found on page %s" $src .Page.File.Path -}}{{- end -}}
+{{- $poster := "" -}}
+{{- with .Get "poster" -}}
+  {{- $pres := $.Page.Resources.GetMatch . -}}
+  {{- if $pres -}}{{- $poster = $pres.RelPermalink -}}{{- else -}}{{- errorf "video shortcode: poster %q not found on page %s" . $.Page.File.Path -}}{{- end -}}
+{{- end -}}
+<figure class="post-video">
+  <video controls muted loop playsinline preload="metadata"{{ with $poster }} poster="{{ . }}"{{ end }}>
+    <source src="{{ $res.RelPermalink }}" type="{{ $.Get "type" | default "video/mp4" }}">
+    Your browser does not support the video tag.
+  </video>
+  {{ with .Get "caption" }}<figcaption>{{ . }}</figcaption>{{ end }}
+</figure>
