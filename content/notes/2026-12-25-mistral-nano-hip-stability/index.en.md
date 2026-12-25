@@ -2,7 +2,7 @@
 title: "Mistral 5 Nano stops: what the HIP logs actually show"
 date: 2026-12-25
 lastmod: 2026-12-25
-summary: "A stability follow-up to the HIP+Vulkan experiment: systemd stop timeouts, AMD MES/KFD errors, KV-cache and context failures, and the updated single-slot HIP stack."
+summary: "A stability follow-up to the HIP+Vulkan experiment: systemd stop timeouts, AMD MES/KFD errors, KV-cache and context failures, the updated single-slot HIP stack, and a fresh benchmark comparison."
 ---
 
 [The earlier HIP+Vulkan note](../2026-12-24-hip-vulkan-mistral-nano) documented a successful benchmark, not a stability guarantee. After Mistral 5 Nano began stopping, I checked the systemd and kernel logs. The service is healthy now, but the earlier failure chain is visible in the journal.
@@ -37,6 +37,25 @@ The current unit is a different configuration from the one used for the benchmar
 Sampling remains `temp=1.0`, `top_p=1.0`, and `min_p=0.005`.
 
 At the time of this check, the service had been active since 00:17 on December 25, health was 200, and systemd reported no automatic restarts for that invocation. That is a useful stability signal, but it is not proof that the configuration is permanently stable. Also, the earlier benchmark used `-ub 8192`, `-cram 1024`, a projector on `Vulkan0`, and no n-gram draft; its numbers should not be presented as measurements of the current unit.
+
+## Current-stack benchmark
+
+I ran two fresh isolated instances of the current unit on port 8090, using the same prompts, seeds, and production sampling as the original benchmark. The first run included the depth and repeat tests; the confirmation repeated the short and repeat tests. Production was stopped only for each isolated run and was restored afterward with health 200.
+
+| Measurement | Original Vulkan | Original combined HIP+Vulkan, no draft | Current updated stack, n-gram draft |
+| --- | ---: | ---: | ---: |
+| Short decode mean, 18 runs | 27.06 tok/s | 26.64 tok/s | **28.19 tok/s** |
+| Short decode median, 18 runs | 27.14 tok/s | 27.38 tok/s | 27.76 tok/s |
+| Short prefill mean, first 9-run run | 31.6 tok/s | 64.0 tok/s | 66.1 tok/s |
+| Depth prefill, 47,539 tokens | 417.6 tok/s | 847.5 tok/s | **851.5 tok/s** |
+| Depth decode | 25.08 tok/s | 25.28 tok/s | 25.08 tok/s |
+| Repeat prefill, 163 tokens | 68.2 tok/s | 153.9 tok/s | 148.6 full / 128.0 confirm |
+| Repeat decode, 512 tokens | 27.04 tok/s | 27.39 tok/s (confirm) | 34.71 full / 35.10 confirm |
+| RX 9070 VRAM used / free during run | 7,580 / 8,724 MB | 9,530 / 6,774 MB | 10,943 / 5,361 MB full; 10,795 / 5,509 MB confirm |
+
+At face value, the current stack's short decode mean is 5.8% above the original combined run, while depth prefill is essentially unchanged (+0.5%). **This is not a controlled backend comparison.** The current unit also changes the prompt batch, KV-cache allocation, CPU MoE count, and projector placement, and it enables n-gram drafting. Drafting was present on 16 of the 18 short runs with 81.4% mean acceptance; repeat acceptance was 99.1–99.6%. The repeat decode gain is therefore especially confounded.
+
+The current run also used about 1.41 GB more RX 9070 VRAM than the original combined benchmark, so FastWan coexistence margin should be rechecked before treating this as a production recommendation. A no-draft run with the other current flags held constant is needed to isolate the backend effect.
 
 ## Conclusion
 
