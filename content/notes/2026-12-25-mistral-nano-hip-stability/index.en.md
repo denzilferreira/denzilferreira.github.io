@@ -3,6 +3,10 @@ title: "Mistral 5 Nano stops: what the HIP logs actually show"
 date: 2026-12-25
 lastmod: 2026-12-25
 summary: "A stability follow-up to the HIP+Vulkan experiment: systemd stop timeouts, AMD MES/KFD errors, KV-cache and context failures, the updated single-slot HIP stack, and a fresh benchmark comparison."
+cover:
+  image: images/benchmark-vs.png
+  relative: true
+  hiddenInSingle: true
 ---
 
 [The earlier HIP+Vulkan note](../2026-12-24-hip-vulkan-mistral-nano) documented a successful benchmark, not a stability guarantee. After Mistral 5 Nano began stopping, I checked the systemd and kernel logs. The service is healthy now, but the earlier failure chain is visible in the journal.
@@ -39,6 +43,8 @@ Sampling remains `temp=1.0`, `top_p=1.0`, and `min_p=0.005`.
 At the time of this check, the service had been active since 00:17 on December 25, health was 200, and systemd reported no automatic restarts for that invocation. That is a useful stability signal, but it is not proof that the configuration is permanently stable. Also, the earlier benchmark used `-ub 8192`, `-cram 1024`, a projector on `Vulkan0`, and no n-gram draft; its numbers should not be presented as measurements of the current unit.
 
 ## Current-stack benchmark
+
+![Benchmark versus chart comparing the current stack with the original Vulkan and HIP+Vulkan results; the current stack includes n-gram drafting](images/benchmark-vs.png)
 
 I ran two fresh isolated instances of the current unit on port 8090, using the same prompts, seeds, and production sampling as the original benchmark. The first run included the depth and repeat tests; the confirmation repeated the short and repeat tests. Production was stopped only for each isolated run and was restored afterward with health 200.
 
